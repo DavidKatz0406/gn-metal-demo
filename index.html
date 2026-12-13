@@ -1,0 +1,993 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>G.N. Metal — מדידה, ייצור, התקנה ונוכחות</title>
+<meta name="claude:search" content="Demo app for a metalwork contractor that makes railings and handrails: field measurement rounds with photo dimensioning, automatic checks and grouping into types, a work plan for the office, factory production by type, loading with delivery notes, on-site installation sign-off, and worker attendance with selfie check-in, monthly hours and signatures. Hebrew and Arabic, mobile first, like a construction production tracker and time clock.">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="theme-color" content="#1B1F24">
+<style>
+:root{color-scheme:light;
+  --steel:#1B1F24; --steel-2:#2A3038; --paper:#F3F4F6; --surface:#fff; --ink:#16191D; --muted:#5F6873; --line:#DADFE5;
+  --accent:#E2570B; --accent-ink:#B5430A; --accent-wash:#FDEDE1;
+  --ok:#2E8555; --ok-wash:#E2F0E8; --warn:#B87A0E; --warn-wash:#F6EBD6; --crit:#C93E30; --crit-wash:#F8E3E0;
+  --info:#2C60D0; --info-wash:#E6EDFB; --r:12px;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:15px;line-height:1.45;padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+button{font:inherit;cursor:pointer;color:inherit}
+input,select,textarea{font:inherit;color:inherit}
+.top{position:sticky;top:0;z-index:20;background:var(--steel);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+.top .logo{height:36px;width:auto;display:block}
+.top .ttl{font-weight:700;font-size:15px;opacity:.9}
+.proto{white-space:nowrap;background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px}
+main{max-width:1100px;margin:0 auto;padding:14px}
+h1{font-size:20px;margin:4px 0 12px}
+h2{font-size:16px;margin:18px 0 8px}
+h3{font-size:14px;margin:14px 0 6px;color:var(--muted);font-weight:700}
+.muted{color:var(--muted)} .small{font-size:13px} .tiny{font-size:12px}
+.row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.grow{flex:1}
+.tabs{position:fixed;bottom:0;inset-inline:0;z-index:30;background:var(--surface);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;border:0;padding:8px 2px 9px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;min-height:58px;position:relative}
+.tabs button svg{width:24px;height:24px}
+.tabs button.on{color:var(--accent);font-weight:700}
+.tabs .dot{position:absolute;top:5px;inset-inline-start:calc(50% + 6px);background:var(--accent);color:#fff;border-radius:999px;font-size:10px;min-width:17px;height:17px;line-height:17px;padding:0 4px;font-weight:700}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-weight:600}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.dark{background:var(--steel);border-color:var(--steel);color:#fff}
+.btn.okb{background:var(--ok);border-color:var(--ok);color:#fff}
+.btn.ghost{background:transparent}
+.btn.crit{color:var(--crit);border-color:#efc4be}
+.btn.block{width:100%}
+.btn.sm{min-height:36px;padding:6px 10px;font-size:13px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.iconbtn{border:0;background:none;padding:8px;border-radius:8px;min-width:44px;min-height:44px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--surface)}
+.seg button{border:0;background:none;padding:9px 12px;min-height:42px;font-size:14px}
+.seg button.on{background:var(--steel);color:#fff}
+.seg.wide{display:flex;width:100%;overflow-x:auto}
+.seg.wide button{flex:1;white-space:nowrap}
+.list{display:flex;flex-direction:column;gap:8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;display:flex;gap:10px;align-items:center;cursor:pointer;text-align:start;width:100%}
+.card:hover{border-color:#c4ccd6}
+.card .t{font-weight:700}
+.card .s{font-size:13px;color:var(--muted)}
+.ico{width:40px;height:40px;border-radius:10px;background:var(--paper);display:grid;place-items:center;flex:none;color:var(--steel)}
+.ico svg{width:24px;height:24px}
+.badge{font-size:12px;border-radius:999px;padding:2px 8px;background:var(--paper);color:var(--muted);white-space:nowrap;font-weight:600;display:inline-block}
+.badge.warn{background:var(--warn-wash);color:var(--warn)} .badge.crit{background:var(--crit-wash);color:var(--crit)}
+.badge.ok{background:var(--ok-wash);color:var(--ok)} .badge.acc{background:var(--accent-wash);color:var(--accent-ink)}
+.badge.info{background:var(--info-wash);color:var(--info)}
+.grp{margin:14px 0 6px;font-size:13px;color:var(--muted);font-weight:700}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px}
+.kpi .v{font-size:24px;font-weight:800}
+.kpi .l{font-size:13px;color:var(--muted)}
+.prog{height:8px;background:var(--paper);border-radius:4px;overflow:hidden;display:flex;margin-top:6px}
+.prog i{display:block;height:100%}
+.legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:4px}
+.legend span::before{content:"";display:inline-block;width:9px;height:9px;border-radius:2px;background:var(--c);margin-inline-end:4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:start;padding:7px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600}
+td.num,th.num{text-align:end;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer} tr.click:hover td{background:#fafbfc}
+.tablewrap{overflow-x:auto}
+.overlay{position:fixed;inset:0;background:rgba(15,20,26,.45);z-index:40;display:none}
+.overlay.on{display:block}
+.sheet{position:fixed;z-index:41;background:var(--paper);inset:0;overflow-y:auto;display:none;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+.sheet.on{display:block}
+@media(min-width:900px){.sheet{inset-inline-start:auto;width:620px;box-shadow:-10px 0 40px rgba(0,0,0,.2)}}
+.sheet-head{position:sticky;top:0;background:var(--steel);color:#fff;padding:12px 14px;padding-top:calc(12px + env(safe-area-inset-top));display:flex;align-items:center;gap:10px;z-index:2}
+.sheet-head .iconbtn{color:#fff}
+.sheet-body{padding:14px}
+.sheet-foot{position:fixed;bottom:0;z-index:3;background:var(--surface);border-top:1px solid var(--line);padding:10px 14px;padding-bottom:calc(10px + env(safe-area-inset-bottom));display:flex;gap:8px;inset-inline:0}
+@media(min-width:900px){.sheet-foot{inset-inline-start:auto;width:620px}}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px;margin:0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;font-weight:600}
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:13px;color:var(--muted);font-weight:600}
+.field input,.field select,.field textarea{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);min-height:44px;width:100%}
+.field input.bad{border-color:var(--crit);background:#fff8f7}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:0 8px}
+.chipset{display:flex;gap:6px;flex-wrap:wrap;margin:-4px 0 10px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 11px;font-size:13px;min-height:34px}
+.chip.on{background:var(--steel);color:#fff;border-color:var(--steel)}
+.check{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(90px,1fr));gap:8px}
+.photos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;background:#fff}
+.addph{aspect-ratio:4/3;border:2px dashed var(--line);border-radius:8px;display:grid;place-items:center;color:var(--muted);background:var(--surface);font-size:13px;text-align:center;padding:4px}
+.mrow{display:flex;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px;cursor:pointer;width:100%;text-align:start}
+.mrow .n{font-weight:800;color:var(--muted);min-width:26px;text-align:center}
+.mrow .dims{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.letter{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:7px;background:var(--steel);color:#fff;font-weight:800;font-size:13px;flex:none}
+.frow{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}
+.frow:last-child{border-bottom:0}
+.tg{border:1px solid var(--line);background:var(--surface);border-radius:8px;min-width:58px;min-height:38px;font-size:12px;font-weight:700;color:var(--muted);padding:0 6px}
+.tg.on{background:var(--ok);border-color:var(--ok);color:#fff}
+.tg:disabled{opacity:.5}
+.note{background:var(--info-wash);color:#1d3f8a;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.warnbox{background:var(--warn-wash);color:#7a5209;border-radius:10px;padding:10px 12px;font-size:13px;margin:0 0 12px}
+.okbox{background:var(--ok-wash);color:#1f5e3b;border-radius:10px;padding:10px 12px;font-size:13px;margin:0 0 12px}
+.issue{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px;cursor:pointer}
+.issue:last-child{border-bottom:0}
+.modal{position:fixed;inset:0;z-index:80;background:var(--steel);display:none;flex-direction:column}
+.modal.on{display:flex}
+.modal .mhead{display:flex;align-items:center;gap:8px;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top));color:#fff;flex-wrap:wrap}
+.modal .mhead .btn{min-height:40px;padding:8px 12px}
+.modal .stage{flex:1;display:grid;place-items:center;overflow:hidden;padding:8px}
+.modal canvas{max-width:100%;max-height:100%;touch-action:none;background:#fff;border-radius:6px}
+.dlg{position:fixed;inset:0;z-index:70;display:none;align-items:flex-end;justify-content:center;background:rgba(15,20,26,.5)}
+.dlg.on{display:flex}
+@media(min-width:700px){.dlg{align-items:center}}
+.dlg .box{background:var(--surface);width:100%;max-width:520px;border-radius:16px 16px 0 0;padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom));max-height:94vh;overflow-y:auto}
+@media(min-width:700px){.dlg .box{border-radius:16px}}
+.sigpad{width:100%;height:170px;border:1px dashed #b9c1cb;border-radius:10px;background:#fafbfc;touch-action:none;display:block}
+.toast{position:fixed;bottom:calc(96px + env(safe-area-inset-bottom));inset-inline:0;margin:auto;width:max-content;max-width:90vw;background:var(--steel);color:#fff;border-radius:10px;padding:10px 16px;z-index:90;opacity:0;transition:.2s;pointer-events:none;text-align:center}
+.toast.on{opacity:1}
+.empty{padding:24px 10px;text-align:center;color:var(--muted)}
+.phone{max-width:430px;margin:0 auto}
+.av{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none;background:#ddd;cursor:zoom-in}
+.bigbtn{width:100%;min-height:76px;font-size:20px;border-radius:16px}
+.status-big{font-size:26px;font-weight:800;margin:4px 0}
+.prow{display:flex;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.prow .nm{font-weight:700}
+.times{font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}
+.sitehead{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.counts{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+video.selfie{width:100%;border-radius:14px;background:#000;transform:scaleX(-1);aspect-ratio:3/4;object-fit:cover}
+.ask{position:fixed;inset:0;z-index:95;display:none;align-items:center;justify-content:center;background:rgba(15,20,26,.55);padding:16px}
+.ask.on{display:flex}
+.ask .box{background:var(--surface);width:100%;max-width:420px;border-radius:16px;padding:18px}
+.ask .msg{font-size:16px;font-weight:600;margin-bottom:12px;white-space:pre-line}
+.ask input,.ask select{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:46px;font-size:16px;margin-bottom:12px;background:#fff}
+#docv{position:fixed;inset:0;z-index:85;background:#d9dde2;display:none;flex-direction:column}
+#docv.on{display:flex}
+.dochead{background:var(--steel);color:#fff;display:flex;gap:8px;align-items:center;padding:10px 12px;padding-top:calc(10px + env(safe-area-inset-top))}
+#docBody{flex:1;overflow:auto;background:#fff;color:#111;border-radius:8px}
+@media print{body>*:not(#docv){display:none!important}#docv{display:block!important;position:static;background:#fff}.dochead{display:none!important}#docBody{overflow:visible}}
+@media(max-width:420px){.top .logo{height:30px}.top .ttl{font-size:13px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <img src="logo-white.png" alt="G.N. Metal Industries" class="logo">
+  <span class="proto">דמו</span>
+  <span class="grow"></span>
+  <span class="ttl" id="ttl"></span>
+</header>
+<main id="view"></main>
+<nav class="tabs" id="tabs"></nav>
+<div class="overlay" id="overlay"></div>
+<section class="sheet" id="sheet" role="dialog" aria-modal="true"></section>
+<div class="modal" id="editor">
+  <div class="mhead">
+    <button class="btn" id="edClose">סגור</button>
+    <div class="seg" id="edMode"><button data-m="dim" class="on">קו מידה</button><button data-m="free">יד חופשית</button></div>
+    <button class="btn" id="edUndo">בטל אחרון</button>
+    <span class="grow"></span>
+    <button class="btn pri" id="edSave">שמור</button>
+  </div>
+  <div class="stage"><canvas id="edCanvas"></canvas></div>
+</div>
+<div class="dlg" id="dlg"><div class="box" id="dlgBox"></div></div>
+<input type="file" id="fileIn" accept="image/*" capture="environment" hidden>
+<div class="toast" id="toast"></div>
+<div class="ask" id="ask"></div>
+<div id="docv"></div>
+
+<script>
+/* ===================== utils ===================== */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DAY=864e5, pad=n=>String(n).padStart(2,'0');
+const dkey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const at=(k,h)=>{const[y,m,d]=k.split('-').map(Number),[H,M]=h.split(':').map(Number);return new Date(y,m-1,d,H,M).getTime()};
+const fmtD=t=>new Date(t).toLocaleDateString('he-IL',{day:'numeric',month:'numeric'});
+const fmtDT=t=>fmtD(t)+' '+hm(t);
+const WD=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
+const dayName=k=>WD[new Date(at(k,'12:00')).getDay()];
+const ils=v=>'₪'+Math.round(v).toLocaleString('he-IL');
+const h1=v=>(Math.round(v*100)/100).toFixed(2);
+function seedRand(seed){let s=seed%2147483647||1;return()=>{s=(s*16807)%2147483647;return(s-1)/2147483646}}
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2400)}
+function dlg(html){const b=$('#dlgBox');b.oninput=null;b.onchange=null;b.innerHTML=html;$('#dlg').classList.add('on');b.scrollTop=0;return b}
+function closeDlg(){$('#dlg').classList.remove('on');if(window._stream){_stream.getTracks().forEach(t=>t.stop());window._stream=null}}
+$('#dlg').onclick=e=>{if(e.target.id==='dlg')closeDlg()};
+const TOP=(()=>{try{return window.self===window.top}catch(e){return false}})();
+function ask(msg,o={}){return new Promise(res=>{const a=$('#ask'),inp=o.input;
+  a.innerHTML=`<div class="box"><div class="msg">${esc(msg)}</div>${inp?(o.options?`<select id="askI">${o.options.map(x=>`<option ${x===o.def?'selected':''}>${esc(x)}</option>`).join('')}</select>`:`<input id="askI" type="text" ${o.num?'inputmode="decimal"':''} value="${esc(o.def||'')}">`):''}<div class="row"><button class="btn" id="askC">${o.cancel||'ביטול'}</button><button class="btn ${o.danger?'crit':'pri'} grow" id="askO">${o.ok||'אישור'}</button></div></div>`;
+  a.classList.add('on');const i=a.querySelector('#askI');if(i&&i.select)setTimeout(()=>{i.focus();i.select&&i.select()},50);
+  const done=v=>{a.classList.remove('on');res(v)};
+  a.querySelector('#askC').onclick=()=>done(inp?null:false);a.querySelector('#askO').onclick=()=>done(inp?i.value:true);
+  if(i)i.onkeydown=e=>{if(e.key==='Enter')done(i.value)}})}
+function showDoc(html){
+  const d=new DOMParser().parseFromString(html,'text/html');d.querySelectorAll('script').forEach(x=>x.remove());
+  const css=[...d.querySelectorAll('style')].map(x=>x.textContent).join('').replace(/(^|\})\s*([^{}]+)\{/g,(m,a,sel)=>a+sel.split(',').map(x=>'#docBody '+x.trim().replace(/^body$/,'')).join(',')+'{');
+  const v=$('#docv');v.innerHTML=`<div class="dochead"><button class="btn sm" id="docC">סגור</button><b class="grow">${esc(d.title)}</b>${TOP?'<button class="btn pri sm" id="docP">הדפס / PDF</button>':''}</div><div id="docBody"><style>${css}#docBody{margin:0;padding:6mm}</style>${d.body.innerHTML}</div>`;
+  v.classList.add('on');v.querySelector('#docC').onclick=()=>v.classList.remove('on');
+  const pb=v.querySelector('#docP');if(pb)pb.onclick=()=>{try{print()}catch(e){}};
+}
+function copyText(txt,label){
+  const fallback=()=>{const b=dlg(`<h2 style="margin-top:0">${label}</h2><div class="small muted" style="margin-bottom:8px">סמנו הכל, העתיקו והדביקו באקסל.</div><textarea readonly style="width:100%;height:240px;font-size:12px" id="cpT">${esc(txt)}</textarea><button class="btn block" id="c" style="margin-top:10px">סגור</button>`);b.querySelector('#c').onclick=closeDlg;b.querySelector('#cpT').select()};
+  try{navigator.clipboard.writeText(txt).then(()=>toast('הועתק – הדביקו באקסל'),fallback)}catch(e){fallback()}
+}
+
+/* ===================== domain constants ===================== */
+const TYPES={
+  railing:{n:'מעקה',svg:'<path d="M3 6h18M3 20h18M4 6v14M20 6v14M8 6v14M12 6v14M16 6v14"/>'},
+  handrail:{n:'מאחז יד',svg:'<path d="M3 3v18"/><path d="M3 8h13a4 4 0 0 1 4 4"/><path d="M7 8v3M13 8v3"/><path d="M5 21l5-4h4l5-4"/>'},
+};
+const ico=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TYPES[t].svg}</svg>`;
+const LOCS=['מרפסת סלון','מרפסת שינה','מרפסת שירות','חדר מדרגות','לובי','מסדרון','גג','רמפה'];
+const PROF={post:{n:'עמוד 40×40×2',kg:2.38},rail:{n:'מאחז יד למעקה 50×30×2',kg:2.38},bot:{n:'פס תחתון 40×20×2',kg:1.75},rod:{n:'מוט עגול Ø12',kg:.888},
+  'צינור Ø42.4×2':{n:'צינור Ø42.4×2',kg:1.99},'צינור Ø48.3×2':{n:'צינור Ø48.3×2',kg:2.28},'פלטה 50×10':{n:'פלטה 50×10',kg:3.93}};
+const ST={measured:{n:'נמדד',c:'#9aa3ad'},office:{n:'במשרד',c:'#2C60D0'},queued:{n:'ממתין לייצור',c:'#c9d0d8'},fab:{n:'בייצור',c:'#E2570B'},ready:{n:'מוכן להעמסה',c:'#B87A0E'},loaded:{n:'הועמס',c:'#6b7fd6'},installed:{n:'הותקן',c:'#2E8555'}};
+const PLAN_ST={measure:'בשטח – מדידה',office:'במשרד',fab:'בייצור / התקנה',done:'הושלם ונמסר'};
+const FAB={cut:'חיתוך',weld:'ריתוך',coat:'גלוון/צבע'};
+const ISSUE=['מידה לא תואמת','נזק בהובלה','פגם בריתוך','פגם בגלוון/צבע','חסר חלק','שינוי של הלקוח'];
+const ROLE_RATE={'מסגר':70,'רתך':75,'מתקין':65,'ראש צוות':85,'מודד':80,'נהג':60,'עוזר מפעל':45};
+
+/* ===================== demo data ===================== */
+const KEY='gn-demo-v2';
+function siteHoursFor(s,k){const d=new Date(at(k,'12:00')).getDay();if(d===6)return null;if(d===5)return s.fri;return s.wk}
+function makeDemo(){
+  const R=seedRand(7),now=Date.now();
+  const sites=[
+    {id:'f',n:'מפעל G.N. – אזור תעשייה',kind:'factory',wk:['06:30','15:30'],fri:['06:30','12:00']},
+    {id:'p1',n:'מגדלי הים – בת ים',kind:'project',wk:['07:00','17:00'],fri:['07:00','12:00'],gc:'קבלן ראשי: א.ב. בנייה'},
+    {id:'p2',n:'פארק הדרים – נתניה',kind:'project',wk:['07:00','17:00'],fri:['07:00','12:00'],gc:'קבלן ראשי: שחר יזמות'},
+    {id:'p3',n:'בית אבות נווה – רמת גן',kind:'project',wk:['07:00','16:00'],fri:null,gc:'מזמין: עמותת נווה'},
+  ];
+  const workers=[
+    ['w1','ג׳מאל','רתך','f','מפעל','ar'],['w2','יוסי','מסגר','f','מפעל','he'],['w3','מוחמד','רתך','f','מפעל','ar'],['w4','אחמד','מסגר','f','מפעל','ar'],
+    ['w5','ולדימיר','מסגר','f','מפעל','he'],['w12','בוריס','נהג','f','מפעל','he'],['w13','ראג׳ו','עוזר מפעל','f','מפעל','he','כ״א – כוח אדם א׳'],['w14','סוניל','עוזר מפעל','f','מפעל','he','כ״א – כוח אדם א׳'],
+    ['w6','סאמר','מודד','p1','שטח','ar'],
+    ['w7','אבי','ראש צוות','p1','צוות התקנה 1','he'],['w8','חאלד','מתקין','p1','צוות התקנה 1','ar'],['w9','נאדר','מתקין','p1','צוות התקנה 1','ar'],
+    ['w10','רמי','ראש צוות','p2','צוות התקנה 2','he'],['w11','עלי','מתקין','p2','צוות התקנה 2','ar'],
+  ].map(([id,n,role,site,team,lang,emp])=>({id,n,role,site,team,lang,emp:emp||'ישיר',active:true}));
+  const punches=[];
+  const start=new Date(now);start.setMonth(start.getMonth()-1,1);start.setHours(0,0,0,0);
+  const todayK=dkey(now);
+  for(let t=start.getTime()+12*36e5;dkey(t)<=todayK;t+=DAY){
+    const k=dkey(t);
+    workers.forEach((w,wi)=>{
+      let sid=w.site;
+      if(w.id==='w6')sid=['p1','p2','p3','f'][Math.floor(R()*4)];
+      if(w.team==='צוות התקנה 2')sid=new Date(t).getDate()%3===0?'p3':'p2';
+      const s=sites.find(x=>x.id===sid),hrs=siteHoursFor(s,k);
+      if(!hrs)return;
+      if(R()<.05&&k!==todayK)return;
+      const inT=at(k,hrs[0])+(R()*35-12)*6e4;
+      if(k===todayK&&now<inT)return;
+      const gps=R()<.1?null:(w.id==='w9'&&R()<.25?2400:Math.round(R()*140));
+      punches.push({id:'p'+punches.length,w:w.id,type:'in',ts:inT,site:sid,dist:gps,src:'app'});
+      const outT=at(k,hrs[1])+(R()*30-20)*6e4;
+      if(k===todayK&&now<outT)return;
+      if(R()<.035||(k===todayK&&wi===3))return;
+      punches.push({id:'p'+punches.length,w:w.id,type:'out',ts:outT,site:sid,dist:gps==null?null:Math.round(R()*140),src:'app'});
+    });
+  }
+  const mk=(n,floor,apt,loc,type,m)=>({n,floor,apt,loc,type,m,photos:[],fab:{cut:false,weld:false,coat:false},load:null,inst:null,issues:[]});
+  const rail=(L,H=105,o={})=>({L,H,anchor:'רצפה',corners:0,infill:'מוטות אנכיים',...o});
+  const hand=(L,o={})=>({L,segs:2,mount:'קיר',profile:'צינור Ø42.4×2',ends:'קצה מוחזר לקיר',H:90,...o});
+  const p1items=(f1,f2,tweak={})=>{const a=[];let n=1;for(let f=f1;f<=f2;f++){a.push(mk(n++,f,String((f-1)*2+1),'מרפסת סלון','railing',rail(tweak[f]?.salon||420)));a.push(mk(n++,f,String((f-1)*2+2),'מרפסת שינה','railing',rail(310,105,{corners:1})));a.push(mk(n++,f,'','חדר מדרגות','handrail',hand(640)))}return a};
+  const plan=(id,proj,bld,floors,status,daysAgo,items)=>{
+    const created=now-daysAgo*DAY;
+    const p={id,proj,bld,floors,by:'סאמר',created,status,items,deliveries:[],drawings:{},notes:'',finish:'גלוון חם + צבע RAL 7016',hist:[{ts:created,t:'סבב מדידה נפתח',by:'סאמר'}]};
+    if(status!=='measure'){p.sent=created+.3*DAY;p.hist.push({ts:p.sent,t:'נשלח למשרד כתוכנית עבודה',by:'סאמר'})}
+    if(status==='fab'||status==='done'){p.released=p.sent+1.2*DAY;p.due=dkey(p.released+12*DAY);p.drawings={A:'טיפוס-A.pdf',B:'טיפוס-B.pdf',C:'טיפוס-C.pdf'};p.hist.push({ts:p.released,t:'שוחרר לייצור',by:'נועה (משרד)'})}
+    return p;
+  };
+  const plans=[];
+  let p=plan(1021,'p1','A','1–3','done',38,p1items(1,3));
+  p.items.forEach(i=>{i.fab={cut:true,weld:true,coat:true};i.load='ת״מ 3104';i.inst=now-17*DAY;i.instBy='אבי'});
+  p.deliveries=[{no:'ת״מ 3104',ts:now-19*DAY,driver:'בוריס',items:p.items.map(i=>i.n)}];
+  p.sign={name:'מנהל עבודה – אלי (א.ב. בנייה)',ts:now-16*DAY};p.hist.push({ts:now-19*DAY,t:'הועמס – ת״מ 3104',by:'בוריס'},{ts:now-16*DAY,t:'נמסר ונחתם',by:'אלי'});plans.push(p);
+  p=plan(1022,'p1','A','4–6','fab',24,p1items(4,6));
+  p.items.forEach(i=>{i.fab={cut:true,weld:true,coat:true};if(i.floor<=5)i.load=i.floor===4?'ת״מ 3117':'ת״מ 3121';if(i.floor===4){i.inst=now-2*DAY;i.instBy='אבי'}});
+  p.items[4].issues.push({ts:now-1*DAY,reason:'נזק בהובלה',note:'שריטה בצבע – לתיקון בשטח',by:'אבי'});
+  p.deliveries=[{no:'ת״מ 3117',ts:now-4*DAY,driver:'בוריס',items:p.items.filter(i=>i.floor===4).map(i=>i.n)},{no:'ת״מ 3121',ts:now-1*DAY,driver:'בוריס',items:p.items.filter(i=>i.floor===5).map(i=>i.n)}];
+  p.hist.push({ts:now-4*DAY,t:'הועמס – ת״מ 3117',by:'בוריס'},{ts:now-1*DAY,t:'הועמס – ת״מ 3121',by:'בוריס'});plans.push(p);
+  p=plan(1023,'p1','A','7–9','fab',12,p1items(7,9));
+  p.items.forEach((i,k)=>{i.fab={cut:true,weld:k<6,coat:k<2}});plans.push(p);
+  p=plan(1024,'p1','A','10–12','office',2,p1items(10,12,{11:{salon:427}}));p.notes='גישה דרך החניון, מנוף זמין רק בבוקר';plans.push(p);
+  p=plan(1025,'p1','B','1–2','measure',0.1,[mk(1,1,'1','מרפסת סלון','railing',rail(418)),mk(2,1,'2','מרפסת שינה','railing',rail(305,'',{corners:1})),mk(3,1,'','חדר מדרגות','handrail',hand(640))]);plans.push(p);
+  const p2=[];let n=1;for(let f=1;f<=4;f++){p2.push(mk(n++,f,String(f*3-2),'מרפסת','railing',rail(365)));p2.push(mk(n++,f,String(f*3-1),'מרפסת','railing',rail(380,105,{anchor:'קיר'})))}
+  p=plan(1026,'p2','1','1–4','fab',9,p2);p.items.forEach((i,k)=>{i.fab={cut:true,weld:k<5,coat:false}});plans.push(p);
+  p=plan(1027,'p3','','0–1','office',1,[mk(1,0,'','מסדרון מזרחי','handrail',hand(1180,{segs:3})),mk(2,0,'','מסדרון מערבי','handrail',hand(960)),mk(3,1,'','מסדרון מזרחי','handrail',hand(1180,{segs:3})),mk(4,1,'','מסדרון מערבי','handrail',hand(960)),mk(5,0,'','רמפת כניסה','railing',rail(540,105,{infill:'פח מחורר'}))]);plans.push(p);
+  return{v:2,sites,workers,punches,plans,sigs:{},absent:{},published:{},remind:{},seq:1028};
+}
+let DB;
+function load(){try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!DB||DB.v!==2){DB=makeDemo();save()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('האחסון במכשיר מלא')}}
+load();
+const site=id=>DB.sites.find(s=>s.id===id)||{n:'?',wk:['07:00','17:00']};
+const worker=id=>DB.workers.find(w=>w.id===id)||{n:'?'};
+const plan=id=>DB.plans.find(p=>p.id==id);
+const projects=()=>DB.sites.filter(s=>s.kind==='project');
+
+/* ===================== production logic ===================== */
+function itemState(i,p){
+  if(i.inst)return'installed';if(i.load)return'loaded';
+  if(i.fab.cut&&i.fab.weld&&i.fab.coat)return'ready';
+  if(i.fab.cut||i.fab.weld||i.fab.coat)return'fab';
+  return p.status==='measure'?'measured':p.status==='office'?'office':'queued';
+}
+const locStr=(i,p)=>[p&&p.bld&&('בניין '+p.bld),(i.floor!==''&&i.floor!=null)?('קומה '+i.floor):'',i.apt&&('דירה '+i.apt),i.loc].filter(Boolean).join(' · ');
+function dims(i){const m=i.m||{};if(i.type==='railing')return`${m.L||'?'}×${m.H||'?'}`;return`${m.L||'?'} ס״מ`}
+function descOf(i){const m=i.m||{};
+  if(i.type==='railing')return`מעקה ${m.L||'?'}×${m.H||'?'}${+m.corners?` · ${m.corners} פינות`:''} · עיגון ${m.anchor||'?'}${m.infill&&m.infill!=='מוטות אנכיים'?' · '+m.infill:''}`;
+  return`מאחז יד ${m.L||'?'} ס״מ · ${m.segs||1} מקטעים · ${m.mount||'?'} · ${m.profile||''}`}
+function groupKey(i){const m=i.m||{};return i.type==='railing'?['R',m.L,m.H,+m.corners||0,m.anchor,m.infill].join('|'):['H',m.L,m.segs,m.mount,m.profile,m.ends].join('|')}
+function groupsOf(p){
+  const g={};p.items.forEach(i=>{const k=groupKey(i);(g[k]=g[k]||{key:k,type:i.type,desc:descOf(i),items:[]}).items.push(i)});
+  const arr=Object.values(g).sort((a,b)=>b.items.length-a.items.length||a.key.localeCompare(b.key));
+  arr.forEach((x,k)=>x.letter=String.fromCharCode(65+k));return arr;
+}
+function letterMap(p){const m={};groupsOf(p).forEach(g=>g.items.forEach(i=>m[i.n]=g.letter));return m}
+function checks(p){
+  const out=[];
+  p.items.forEach(i=>{const m=i.m||{};
+    if(!m.L)out.push({n:i.n,lvl:'crit',msg:'חסר אורך'});
+    if(i.type==='railing'&&!m.H)out.push({n:i.n,lvl:'crit',msg:'חסר גובה'});
+    if(i.type==='railing'&&m.H&&+m.H<105)out.push({n:i.n,lvl:'crit',msg:`גובה ${m.H} – מתחת ל-105 ס״מ הנדרשים`});
+    if(i.type==='handrail'&&m.H&&(+m.H<85||+m.H>95))out.push({n:i.n,lvl:'warn',msg:`גובה מאחז ${m.H} – מחוץ לטווח 85–95`});
+    if(i.type==='railing'&&!m.anchor)out.push({n:i.n,lvl:'warn',msg:'לא נבחר סוג עיגון'});
+  });
+  const byLoc={};p.items.forEach(i=>{if(!+i.m?.L)return;(byLoc[i.type+'|'+i.loc]=byLoc[i.type+'|'+i.loc]||[]).push(i)});
+  Object.values(byLoc).forEach(a=>{if(a.length<3)return;const s=a.map(i=>+i.m.L).sort((x,y)=>x-y),med=s[Math.floor(s.length/2)];
+    a.forEach(i=>{const d=Math.abs(+i.m.L-med);if(d>=3&&d<=40)out.push({n:i.n,lvl:'warn',msg:`אורך ${i.m.L} – שונה ב-${d} ס״מ מאותו מיקום בשאר הקומות (${med}). לוודא`})})});
+  const seen={};p.items.forEach(i=>{const k=[i.type,i.floor,i.apt,i.loc].join('|');if(seen[k])out.push({n:i.n,lvl:'warn',msg:`כפילות – אותו מיקום כמו פריט ${seen[k]}`});else seen[k]=i.n});
+  return out;
+}
+function splitLen(L){const a=[];while(L>600){a.push(600);L-=600}a.push(Math.round(L));return a}
+function ffd(pieces,bar=600,kerf=.3){const bins=[];[...pieces].sort((a,b)=>b-a).forEach(p=>{const b=bins.find(b=>b.left>=p+kerf);if(b){b.left-=p+kerf;b.cuts.push(p)}else bins.push({left:bar-p-kerf,cuts:[p]})});return bins}
+function partsOf(i){
+  const m=i.m||{},L=+m.L;if(!L)return null;
+  if(i.type==='railing'){const H=+m.H||105,c=+m.corners||0,posts=Math.max(2,Math.ceil(L/120)+1)+c;
+    const r={pieces:{post:Array(posts).fill(H-5),rail:splitLen(L+10),bot:splitLen(L)},plates:posts,brackets:0};
+    if(!m.infill||m.infill==='מוטות אנכיים')r.pieces.rod=Array(Math.max(0,Math.ceil(L/11.2)-posts)).fill(H-20);
+    return r}
+  const segs=Math.max(1,+m.segs||1),per=L/segs,pieces=[];
+  for(let k=0;k<segs;k++)pieces.push(...splitLen(per+(m.ends==='קצה מוחזר לקיר'?20:0)));
+  return{pieces:{[m.profile||'צינור Ø42.4×2']:pieces},plates:0,brackets:m.mount==='על מעקה'?0:segs*(Math.ceil(per/100)+1),bends:segs-1};
+}
+function kgOf(i){const r=partsOf(i);if(!r)return 0;let kg=r.plates*.63+r.brackets*.35;for(const k in r.pieces)kg+=r.pieces[k].reduce((a,b)=>a+b,0)/100*PROF[k].kg;return kg}
+function matList(items){
+  const agg={};let plates=0,brackets=0,bends=0;
+  items.forEach(i=>{const r=partsOf(i);if(!r)return;for(const k in r.pieces)(agg[k]=agg[k]||[]).push(...r.pieces[k]);plates+=r.plates;brackets+=r.brackets;bends+=r.bends||0});
+  const rows=Object.entries(agg).map(([k,pcs])=>{const bins=ffd(pcs),len=pcs.reduce((a,b)=>a+b,0);return{n:PROF[k].n,cuts:pcs.length,m:len/100,bars:bins.length,kg:len/100*PROF[k].kg,waste:bins.reduce((a,b)=>a+b.left,0)/(bins.length*600)}});
+  const kg=rows.reduce((a,r)=>a+r.kg,0)+plates*.63+brackets*.35;
+  return{rows,plates,brackets,bends,kg};
+}
+function matTable(items){
+  const M=matList(items);if(!M.rows.length)return'<div class="muted small">יחושב אחרי הזנת מידות.</div>';
+  return`<div class="tablewrap"><table><thead><tr><th>חומר</th><th class="num">חיתוכים</th><th class="num">מ״א</th><th class="num">מוטות 6מ׳</th><th class="num">ק״ג</th></tr></thead><tbody>
+  ${M.rows.map(r=>`<tr><td>${r.n}<div class="tiny muted">פחת ${(r.waste*100).toFixed(0)}%</div></td><td class="num">${r.cuts}</td><td class="num">${r.m.toFixed(1)}</td><td class="num"><b>${r.bars}</b></td><td class="num">${r.kg.toFixed(0)}</td></tr>`).join('')}
+  ${M.plates?`<tr><td>פלטות עיגון 100×100×8</td><td class="num">${M.plates}</td><td></td><td></td><td class="num">${(M.plates*.63).toFixed(0)}</td></tr>`:''}
+  ${M.brackets?`<tr><td>תושבות קיר למאחז יד</td><td class="num">${M.brackets}</td><td></td><td></td><td class="num">${(M.brackets*.35).toFixed(0)}</td></tr>`:''}
+  ${M.bends?`<tr><td>קשתות / מעברי גרם</td><td class="num">${M.bends}</td><td></td><td></td><td></td></tr>`:''}
+  </tbody><tfoot><tr><th colspan="4">סה״כ משקל</th><th class="num">${M.kg.toFixed(0)}</th></tr></tfoot></table></div>`;
+}
+function meters(items,type){return items.filter(i=>i.type===type).reduce((a,i)=>a+(+i.m.L||0),0)/100}
+function progBar(p){
+  const c={};p.items.forEach(i=>{const s=itemState(i,p);c[s]=(c[s]||0)+1});
+  const order=['installed','loaded','ready','fab','queued','office','measured'],tot=p.items.length||1;
+  return`<div class="prog">${order.filter(s=>c[s]).map(s=>`<i style="width:${c[s]/tot*100}%;background:${ST[s].c}"></i>`).join('')}</div>
+  <div class="legend">${order.filter(s=>c[s]).map(s=>`<span style="--c:${ST[s].c}">${ST[s].n} ${c[s]}</span>`).join('')}</div>`;
+}
+function planCard(p,extra=''){
+  const s=site(p.proj),iss=p.items.reduce((a,i)=>a+i.issues.filter(x=>!x.closed).length,0);
+  return`<button class="card" data-plan="${p.id}" style="display:block">
+    <div class="row"><span class="t">${p.status==='measure'?'סבב מדידה':'תוכנית עבודה'} ${p.id}</span><span class="badge ${p.status==='done'?'ok':p.status==='office'?'info':'acc'}">${PLAN_ST[p.status]}</span>${p.returned?'<span class="badge warn">הוחזר לבירור</span>':''}${iss?`<span class="badge crit">${iss} ליקויים</span>`:''}<span class="grow"></span><span class="small muted">${p.items.length} פריטים</span></div>
+    <div class="s">${esc(s.n)}${p.bld?' · בניין '+esc(p.bld):''} · קומות ${esc(p.floors)} · נמדד ע״י ${esc(p.by)} · ${fmtD(p.created)}${p.due?' · אספקה '+fmtD(at(p.due,'12:00')):''}</div>
+    ${p.items.length?progBar(p):''}${extra}
+  </button>`;
+}
+function addHist(p,t,by){p.hist.push({ts:Date.now(),t,by:by||'אני'})}
+
+/* ===================== shell ===================== */
+const S={tab:(()=>{try{return localStorage.getItem(KEY+'-tab')}catch(e){return null}})()||'field',open:null,attView:'worker',asW:'w1',lang:'ar',attSite:'all',attMonth:null,attDay:null,wp:'w'};
+const TABS=[
+  {k:'field',n:'מדידה',svg:'<path d="M3 17l14-14 4 4L7 21H3z"/><path d="M12 8l2 2M9 11l2 2M15 5l2 2"/>'},
+  {k:'office',n:'משרד',svg:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'},
+  {k:'fab',n:'מפעל',svg:'<path d="M3 21V10l6 4V10l6 4V6l6 4v11z"/><path d="M3 21h18"/>'},
+  {k:'install',n:'התקנה',svg:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>'},
+  {k:'att',n:'נוכחות',svg:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'},
+];
+function badgeFor(k){
+  if(k==='office')return DB.plans.filter(p=>p.status==='office').length;
+  if(k==='field')return DB.plans.filter(p=>p.status==='measure').length;
+  if(k==='fab')return DB.plans.filter(p=>p.status==='fab'&&p.items.some(i=>!i.load)).length;
+  if(k==='install')return DB.plans.filter(p=>p.status==='fab'&&p.items.some(i=>i.load&&!i.inst)).length;
+  return 0;
+}
+function renderShell(){
+  $('#tabs').innerHTML=TABS.map(t=>{const b=badgeFor(t.k);return`<button data-tab="${t.k}" class="${S.tab===t.k?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t.svg}</svg>${t.n}${b?`<span class="dot">${b}</span>`:''}</button>`}).join('');
+  $('#ttl').textContent={field:'מדידות בשטח',office:'משרד – תוכניות עבודה',fab:'מפעל – ייצור והעמסה',install:'התקנה בשטח',att:'נוכחות עובדים'}[S.tab];
+}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.tab;try{localStorage.setItem(KEY+'-tab',S.tab)}catch(e){}render();scrollTo(0,0)};
+function render(){renderShell();({field:renderField,office:renderOffice,fab:renderFab,install:renderInstall,att:renderAtt})[S.tab]()}
+document.addEventListener('click',e=>{const o=e.target.closest('[data-plan]');if(o)openPlan(+o.dataset.plan)});
+
+/* ===================== sheet ===================== */
+function openPlan(id){S.open=id;$('#overlay').classList.add('on');$('#sheet').classList.add('on');document.body.style.overflow='hidden';renderPlan();$('#sheet').scrollTop=0}
+function closePlan(){S.open=null;$('#overlay').classList.remove('on');$('#sheet').classList.remove('on');document.body.style.overflow='';render()}
+$('#overlay').onclick=closePlan;
+function rePlan(){const y=$('#sheet').scrollTop;renderPlan();$('#sheet').scrollTop=y;renderShell()}
+function sheetHead(p,title){
+  const s=site(p.proj);
+  return`<div class="sheet-head"><button class="iconbtn" id="shClose" aria-label="סגור"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="grow"><div style="font-weight:800;font-size:17px">${title} ${p.id}</div><div class="small" style="opacity:.8">${esc(s.n)}${p.bld?' · בניין '+esc(p.bld):''} · קומות ${esc(p.floors)}</div></div>
+    ${p.status!=='measure'?'<button class="btn sm ghost" style="color:#fff;border-color:#4a525c" id="printBtn">הדפסה</button>':''}</div>`;
+}
+function renderPlan(){
+  const p=plan(S.open);if(!p)return closePlan();
+  const mode=S.tab==='field'?'measure':S.tab;
+  ({measure:planMeasure,office:planOffice,fab:planFab,install:planInstall})[mode](p);
+  $('#shClose').onclick=closePlan;
+  $('#printBtn')&&($('#printBtn').onclick=()=>printPlan(p));
+}
+
+/* ===================== FIELD / MEASURE ===================== */
+function renderField(){
+  const open=DB.plans.filter(p=>p.status==='measure').sort((a,b)=>b.created-a.created);
+  const sent=DB.plans.filter(p=>p.status!=='measure').sort((a,b)=>(b.sent||0)-(a.sent||0)).slice(0,4);
+  $('#view').innerHTML=`
+    <div class="note">המודד פותח <b>סבב מדידה</b> לבניין ולקומות, ומזין מעקות ומאחזי יד עם צילום וסימון מידות. האפליקציה מעבדת את הנתונים כבר בשטח: מוצאת חוסרים וחריגות, מאחדת פריטים זהים לטיפוסים ומחשבת חומר. בסוף לוחצים "שלח למשרד" ונוצרת תוכנית עבודה.</div>
+    <button class="btn pri block" id="newRound" style="min-height:54px;font-size:17px;margin-bottom:6px">+ סבב מדידה חדש</button>
+    <h2>סבבים פתוחים</h2><div class="list">${open.map(p=>planCard(p)).join('')||'<div class="empty">אין סבבים פתוחים</div>'}</div>
+    <h2>נשלחו לאחרונה</h2><div class="list">${sent.map(p=>planCard(p)).join('')}</div>`;
+  $('#newRound').onclick=newRoundDlg;
+}
+function newRoundDlg(){
+  const b=dlg(`<h2 style="margin-top:0">סבב מדידה חדש</h2>
+    <div class="field"><label>פרויקט</label><select id="rP">${projects().map(s=>`<option value="${s.id}">${esc(s.n)}</option>`).join('')}</select></div>
+    <div class="grid2"><div class="field"><label>בניין</label><input id="rB" placeholder="A"></div><div class="field"><label>קומות</label><input id="rF" placeholder="3–5"></div></div>
+    <div class="field"><label>מודד</label><select id="rM">${DB.workers.filter(w=>w.role==='מודד'||w.role==='ראש צוות').map(w=>`<option>${esc(w.n)}</option>`).join('')}</select></div>
+    <div class="row"><button class="btn" id="c">ביטול</button><button class="btn pri grow" id="ok">פתח סבב</button></div>`);
+  b.querySelector('#c').onclick=closeDlg;
+  b.querySelector('#ok').onclick=()=>{const p={id:DB.seq++,proj:b.querySelector('#rP').value,bld:b.querySelector('#rB').value.trim(),floors:b.querySelector('#rF').value.trim()||'—',by:b.querySelector('#rM').value,created:Date.now(),status:'measure',items:[],deliveries:[],drawings:{},notes:'',finish:'גלוון חם + צבע RAL 7016',hist:[]};
+    addHist(p,'סבב מדידה נפתח',p.by);DB.plans.push(p);save();closeDlg();openPlan(p.id);setTimeout(()=>itemDlg(p,null),150)};
+}
+function itemRow(i,p,lm){
+  const iss=checks(p).filter(c=>c.n===i.n);
+  return`<button class="mrow" data-item="${i.n}"><span class="n">${i.n}</span><span class="ico" style="width:34px;height:34px">${ico(i.type)}</span>
+    <span class="grow" style="min-width:0"><span style="display:block;font-weight:600">${TYPES[i.type].n} · ${esc(i.loc||'')}${i.apt?' · דירה '+esc(i.apt):''}</span>
+    <span class="tiny muted">${i.photos.length?'📷 '+i.photos.length+' · ':''}${i.m.notes?esc(i.m.notes):''}</span></span>
+    ${iss.length?`<span class="badge ${iss.some(x=>x.lvl==='crit')?'crit':'warn'}">!</span>`:''}
+    ${lm?`<span class="letter" title="טיפוס">${lm[i.n]}</span>`:''}<span class="dims">${dims(i)}</span></button>`;
+}
+function byFloorHTML(p,lm,rowFn){
+  const fl={};p.items.forEach(i=>(fl[i.floor]=fl[i.floor]||[]).push(i));
+  return Object.keys(fl).sort((a,b)=>a-b).map(f=>`<div class="grp">קומה ${f}</div><div class="list">${fl[f].map(i=>rowFn(i,p,lm)).join('')}</div>`).join('');
+}
+function processingHTML(p){
+  const ch=checks(p),G=groupsOf(p),M=matList(p.items);
+  return`<h2>עיבוד בשטח</h2>
+  <div class="kpis"><div class="kpi"><div class="v">${p.items.length}</div><div class="l">פריטים</div></div>
+    <div class="kpi"><div class="v">${meters(p.items,'railing').toFixed(1)}</div><div class="l">מ״א מעקה</div></div>
+    <div class="kpi"><div class="v">${meters(p.items,'handrail').toFixed(1)}</div><div class="l">מ״א מאחז יד</div></div>
+    <div class="kpi"><div class="v">${M.kg.toFixed(0)}</div><div class="l">ק״ג פלדה (משוער)</div></div></div>
+  <div class="panel"><h3 style="margin-top:0">בדיקות אוטומטיות</h3>${ch.length?ch.map(c=>`<div class="issue" data-item="${c.n}"><span class="badge ${c.lvl}">${c.lvl==='crit'?'חובה':'לבדוק'}</span><span class="grow">פריט ${c.n}: ${esc(c.msg)}</span></div>`).join(''):'<div class="okbox" style="margin:0">✓ כל המידות מלאות ואין חריגות</div>'}</div>
+  <div class="panel"><h3 style="margin-top:0">טיפוסים <span class="muted tiny">(פריטים זהים מיוצרים יחד)</span></h3>
+    <table><tbody>${G.map(g=>`<tr><td style="width:34px"><span class="letter">${g.letter}</span></td><td>${esc(g.desc)}</td><td class="num"><b>×${g.items.length}</b></td></tr>`).join('')}</tbody></table></div>`;
+}
+function planMeasure(p){
+  const lm=p.items.length?letterMap(p):null,ch=checks(p),crit=ch.filter(c=>c.lvl==='crit').length;
+  $('#sheet').innerHTML=sheetHead(p,'סבב מדידה')+`<div class="sheet-body">
+    ${p.returned?`<div class="warnbox"><b>הוחזר מהמשרד לבירור:</b> ${esc(p.returned)}</div>`:''}
+    <div class="panel"><dl class="kv"><dt>מודד</dt><dd>${esc(p.by)}</dd><dt>נפתח</dt><dd>${fmtDT(p.created)}</dd><dt>${esc((site(p.proj).gc||'').split(':')[0])}</dt><dd>${esc((site(p.proj).gc||'').split(':')[1]||'')}</dd></dl></div>
+    <button class="btn dark block" id="addItem" style="min-height:52px;font-size:16px">+ הוסף מדידה</button>
+    ${p.items.length?byFloorHTML(p,lm,itemRow):'<div class="empty">עדיין אין מדידות בסבב</div>'}
+    ${p.items.length?processingHTML(p):''}
+    <div class="field" style="margin-top:12px"><label>הערות כלליות לסבב</label><textarea id="pNotes" rows="2" placeholder="גישה, מנוף, אחראי באתר…">${esc(p.notes||'')}</textarea></div>
+  </div>
+  <div class="sheet-foot"><button class="btn pri grow" id="send" ${p.items.length?'':'disabled'}>שלח למשרד כתוכנית עבודה ←</button></div>`;
+  $('#addItem').onclick=()=>itemDlg(p,null);
+  $('#sheet').querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>itemDlg(p,+b.dataset.item));
+  $('#pNotes').onchange=e=>{p.notes=e.target.value;save()};
+  $('#send').onclick=async()=>{
+    if(crit&&!await ask(`יש ${crit} בעיות חובה (מידות חסרות או לא תקינות). לשלוח בכל זאת?`))return;
+    p.status='office';p.sent=Date.now();delete p.returned;addHist(p,'נשלח למשרד כתוכנית עבודה',p.by);save();toast(`תוכנית עבודה ${p.id} נשלחה למשרד`);closePlan();
+  };
+}
+function itemDlg(p,n){
+  const isNew=n==null,prev=p.items[p.items.length-1];
+  const it=isNew?{n:(Math.max(0,...p.items.map(i=>i.n))+1),floor:prev?prev.floor:(parseInt(p.floors)||1),apt:'',loc:prev?prev.loc:'מרפסת סלון',type:prev?prev.type:'railing',m:prev?{...prev.m,L:'',notes:''}:{H:105,anchor:'רצפה',corners:0,infill:'מוטות אנכיים'},photos:[],fab:{cut:false,weld:false,coat:false},load:null,inst:null,issues:[]}:JSON.parse(JSON.stringify(p.items.find(i=>i.n===n)));
+  const draw=()=>{
+    const m=it.m,f=(k,l,ph='')=>`<div class="field"><label>${l}</label><input data-m="${k}" type="number" inputmode="decimal" value="${esc(m[k]??'')}" placeholder="${ph}"></div>`;
+    const s=(k,l,o)=>`<div class="field"><label>${l}</label><select data-m="${k}">${o.map(x=>`<option ${m[k]===x?'selected':''}>${x}</option>`).join('')}</select></div>`;
+    const b=dlg(`<h2 style="margin:0 0 10px">${isNew?'מדידה חדשה':'פריט '+it.n} <span class="muted small">· סבב ${p.id}</span></h2>
+      <div class="seg wide" id="tp" style="margin-bottom:12px">${Object.entries(TYPES).map(([k,t])=>`<button data-t="${k}" class="${it.type===k?'on':''}">${t.n}</button>`).join('')}</div>
+      <div class="grid3"><div class="field"><label>קומה</label><input id="iF" type="number" inputmode="numeric" value="${esc(it.floor)}"></div>
+        <div class="field"><label>דירה</label><input id="iA" value="${esc(it.apt)}"></div>
+        <div class="field"><label>מיקום</label><input id="iL" value="${esc(it.loc)}"></div></div>
+      <div class="chipset">${LOCS.map(l=>`<button class="chip ${it.loc===l?'on':''}" data-loc="${l}">${l}</button>`).join('')}</div>
+      <div class="grid2">${it.type==='railing'
+        ?f('L','אורך כולל (ס״מ)')+f('H','גובה (ס״מ)','105')+s('anchor','עיגון',['רצפה','קיר','צד הרצפה'])+f('corners','מספר פינות','0')+s('infill','מילוי',['מוטות אנכיים','זכוכית','פח מחורר'])
+        :f('L','אורך כולל (ס״מ)')+f('segs','מקטעים / גרמים','2')+s('mount','התקנה',['קיר','על מעקה','עמודונים ברצפה'])+s('profile','פרופיל',['צינור Ø42.4×2','צינור Ø48.3×2','פלטה 50×10'])+s('ends','סיום קצה',['קצה מוחזר לקיר','פקק','סיום מעוגל'])+f('H','גובה מעל אף המדרגה','90')}</div>
+      <div class="field"><label>הערות</label><textarea data-m="notes" rows="2" placeholder="אבן לא גמורה, צנרת בקיר…">${esc(m.notes||'')}</textarea></div>
+      <div class="photos" style="margin-bottom:12px">${it.photos.map((ph,k)=>`<img src="${ph}" data-ph="${k}">`).join('')}
+        <button class="addph" id="cam">📷<br>צלם וסמן מידות</button><button class="addph" id="sk">✏️<br>סקיצה</button></div>
+      <div id="live" class="small" style="margin-bottom:10px"></div>
+      <div class="row">${isNew?'':'<button class="btn crit" id="del">מחק</button>'}<button class="btn" id="c">ביטול</button><span class="grow"></span>
+        ${isNew?'<button class="btn" id="saveNext">שמור והבא</button>':''}<button class="btn pri" id="save">שמור</button></div>`);
+    const sync=()=>{it.floor=b.querySelector('#iF').value;it.apt=b.querySelector('#iA').value.trim();it.loc=b.querySelector('#iL').value.trim();b.querySelectorAll('[data-m]').forEach(x=>{it.m[x.dataset.m]=x.value})};
+    const live=()=>{sync();const kg=kgOf(it),warn=[];if(it.type==='railing'&&it.m.H&&+it.m.H<105)warn.push('גובה מתחת ל-105');
+      b.querySelector('#live').innerHTML=(kg?`<span class="badge">≈ ${kg.toFixed(1)} ק״ג</span> `:'')+warn.map(w=>`<span class="badge crit">${w}</span>`).join(' ');
+      b.querySelector('[data-m="H"]')?.classList.toggle('bad',warn.length>0)};
+    b.oninput=live;live();
+    b.querySelector('#tp').onclick=e=>{const x=e.target.closest('button');if(!x)return;sync();it.type=x.dataset.t;it.m=it.type==='railing'?{L:it.m.L,H:105,anchor:'רצפה',corners:0,infill:'מוטות אנכיים',notes:it.m.notes}:{L:it.m.L,segs:2,mount:'קיר',profile:'צינור Ø42.4×2',ends:'קצה מוחזר לקיר',H:90,notes:it.m.notes};if(it.type==='handrail'&&!/מדרגות|מסדרון|רמפה/.test(it.loc))it.loc='חדר מדרגות';draw()};
+    b.querySelectorAll('[data-loc]').forEach(x=>x.onclick=()=>{sync();it.loc=x.dataset.loc;draw()});
+    b.querySelector('#cam').onclick=()=>{sync();pickImage(f=>openEditor(f,url=>{it.photos.push(url);draw()}))};
+    b.querySelector('#sk').onclick=()=>{sync();openEditor(null,url=>{it.photos.push(url);draw()})};
+    b.querySelectorAll('[data-ph]').forEach(x=>x.onclick=async()=>{if(await ask('למחוק את התמונה?',{ok:'מחק',danger:true})){sync();it.photos.splice(+x.dataset.ph,1);draw()}});
+    b.querySelector('#c').onclick=closeDlg;
+    const commit=()=>{sync();if(!+it.m.L){toast('חסר אורך');b.querySelector('[data-m="L"]').focus();return false}
+      it.floor=it.floor===''?'':+it.floor;const k=p.items.findIndex(i=>i.n===it.n);if(k>=0)p.items[k]=it;else p.items.push(it);save();return true};
+    b.querySelector('#save').onclick=()=>{if(!commit())return;closeDlg();rePlan();toast(`פריט ${it.n} נשמר`)};
+    b.querySelector('#saveNext')&&(b.querySelector('#saveNext').onclick=()=>{if(!commit())return;rePlan();toast(`פריט ${it.n} נשמר`);itemDlg(p,null)});
+    b.querySelector('#del')&&(b.querySelector('#del').onclick=async()=>{if(!await ask('למחוק את הפריט?',{ok:'מחק',danger:true}))return;p.items=p.items.filter(i=>i.n!==it.n);save();closeDlg();rePlan()});
+    if(isNew)setTimeout(()=>b.querySelector('[data-m="L"]')?.focus(),60);
+  };
+  draw();
+}
+
+/* ===================== OFFICE ===================== */
+function renderOffice(){
+  const todo=DB.plans.filter(p=>p.status==='office').sort((a,b)=>a.sent-b.sent);
+  const run=DB.plans.filter(p=>p.status==='fab').sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+  const done=DB.plans.filter(p=>p.status==='done');
+  const kgRun=run.reduce((a,p)=>a+p.items.filter(i=>!i.load).reduce((x,i)=>x+kgOf(i),0),0);
+  const iss=DB.plans.flatMap(p=>p.items.flatMap(i=>i.issues.filter(x=>!x.closed).map(x=>({p,i,x}))));
+  $('#view').innerHTML=`
+    <div class="kpis"><div class="kpi"><div class="v" style="color:var(--info)">${todo.length}</div><div class="l">תוכניות לטיפול</div></div>
+      <div class="kpi"><div class="v">${run.length}</div><div class="l">בייצור / התקנה</div></div>
+      <div class="kpi"><div class="v">${(kgRun/1000).toFixed(1)} ט׳</div><div class="l">פלדה שעוד לא יצאה מהמפעל</div></div>
+      <div class="kpi"><div class="v" style="color:var(--crit)">${iss.length}</div><div class="l">ליקויים פתוחים</div></div></div>
+    <h2>ממתינות לטיפול המשרד</h2><div class="list">${todo.map(p=>planCard(p)).join('')||'<div class="empty">אין</div>'}</div>
+    ${iss.length?`<h2>ליקויים מהשטח</h2><div class="panel">${iss.map(({p,i,x})=>`<div class="issue" data-plan="${p.id}"><span class="badge crit">${esc(x.reason)}</span><span class="grow">ת״ע ${p.id} · פריט ${i.n} · ${esc(locStr(i,p))}${x.note?' – '+esc(x.note):''}<div class="tiny muted">${fmtDT(x.ts)} · ${esc(x.by)}</div></span></div>`).join('')}</div>`:''}
+    <h2>בייצור ובהתקנה</h2><div class="list">${run.map(p=>planCard(p)).join('')}</div>
+    <h2>הושלמו</h2><div class="list">${done.map(p=>planCard(p)).join('')}</div>`;
+}
+function planOffice(p){
+  const G=groupsOf(p),ch=checks(p),lm=letterMap(p),edit=p.status==='office',gc=(site(p.proj).gc||':').split(':');
+  let h=sheetHead(p,'תוכנית עבודה')+`<div class="sheet-body">
+    <div class="panel"><dl class="kv"><dt>נמדד ע״י</dt><dd>${esc(p.by)} · ${fmtDT(p.created)}</dd><dt>נשלח למשרד</dt><dd>${p.sent?fmtDT(p.sent):'—'}</dd><dt>${esc(gc[0])}</dt><dd>${esc(gc[1])}</dd>${p.notes?`<dt>הערות שטח</dt><dd>${esc(p.notes)}</dd>`:''}</dl>
+      ${p.status!=='office'?`<div style="margin-top:10px">${progBar(p)}</div>`:''}</div>
+    ${ch.length?`<div class="warnbox"><b>${ch.length} הערות מהבדיקה האוטומטית:</b><br>${ch.map(c=>`פריט ${c.n}: ${esc(c.msg)}`).join('<br>')}</div>`:''}
+    ${edit?`<div class="panel"><div class="grid2"><div class="field"><label>תאריך אספקה</label><input type="date" id="due" value="${p.due||dkey(Date.now()+14*DAY)}"></div>
+      <div class="field"><label>גימור</label><select id="fin">${['גלוון חם + צבע RAL 7016','גלוון חם + צבע RAL 9005','גלוון חם בלבד','צבע אלקטרוסטטי בלבד'].map(o=>`<option ${p.finish===o?'selected':''}>${o}</option>`).join('')}</select></div></div>
+      <div class="field" style="margin:0"><label>הערות משרד למפעל</label><textarea id="onote" rows="2">${esc(p.onote||'')}</textarea></div></div>`
+      :`<div class="panel"><dl class="kv"><dt>אספקה</dt><dd>${p.due?fmtD(at(p.due,'12:00')):'—'}</dd><dt>גימור</dt><dd>${esc(p.finish)}</dd>${p.onote?`<dt>הערות משרד</dt><dd>${esc(p.onote)}</dd>`:''}</dl></div>`}
+    <h2>טיפוסים ושרטוטי ייצור</h2><div class="panel"><table><tbody>${G.map(g=>`<tr><td style="width:34px"><span class="letter">${g.letter}</span></td><td>${esc(g.desc)}<div class="tiny muted">פריטים ${g.items.map(i=>i.n).join(', ')}</div>
+      ${p.drawings[g.letter]?`<div class="tiny">📎 ${esc(p.drawings[g.letter])}</div>`:(edit?`<button class="btn sm" data-draw="${g.letter}" style="margin-top:4px">צרף שרטוט</button>`:'')}</td><td class="num"><b>×${g.items.length}</b><div class="tiny muted">${kgOf(g.items[0]).toFixed(0)} ק״ג/יח׳</div></td></tr>`).join('')}</tbody></table></div>
+    <h2>הזמנת חומר</h2><div class="panel">${matTable(p.items)}<div class="tiny muted" style="margin-top:6px">חישוב אוטומטי מהמדידות: מוטות של 6 מ׳, אופטימיזציית חיתוך ומשקל. לבדיקת המשרד.</div></div>
+    <h2>כל הפריטים</h2><div class="panel tablewrap"><table><thead><tr><th>#</th><th>טיפוס</th><th>מיקום</th><th class="num">מידות</th>${p.status!=='office'?'<th>סטטוס</th>':''}</tr></thead><tbody>
+      ${p.items.map(i=>`<tr><td>${i.n}</td><td><span class="letter" style="width:22px;height:22px;font-size:12px">${lm[i.n]}</span></td><td>${esc(locStr(i,p))}${i.photos.length?` <span class="tiny">📷${i.photos.length}</span>`:''}${i.m.notes?`<div class="tiny muted">${esc(i.m.notes)}</div>`:''}</td><td class="num">${dims(i)}</td>${p.status!=='office'?`<td><span class="badge" style="background:${ST[itemState(i,p)].c}22;color:#333">${ST[itemState(i,p)].n}</span></td>`:''}</tr>`).join('')}</tbody></table></div>
+    ${p.items.some(i=>i.photos.length)?`<h2>תמונות וסקיצות מהשטח</h2><div class="panel photos">${p.items.flatMap(i=>i.photos.map(ph=>`<img src="${ph}" title="פריט ${i.n}">`)).join('')}</div>`:''}
+    ${p.deliveries.length?`<h2>תעודות משלוח</h2><div class="panel">${p.deliveries.map(d=>`<div class="frow"><b>${d.no}</b><span class="grow small">${fmtDT(d.ts)} · ${esc(d.driver)} · ${d.items.length} פריטים</span></div>`).join('')}</div>`:''}
+    ${p.sign?`<div class="okbox">נמסר ונחתם ע״י <b>${esc(p.sign.name)}</b> · ${fmtDT(p.sign.ts)}${p.sign.img?`<br><img src="${p.sign.img}" style="height:50px;background:#fff;border-radius:6px;margin-top:4px">`:''}</div>`:''}
+    <h2>היסטוריה</h2><div class="panel">${[...p.hist].reverse().map(e=>`<div class="frow"><span class="grow small">${esc(e.t)}</span><span class="tiny muted">${fmtDT(e.ts)} · ${esc(e.by)}</span></div>`).join('')}</div>
+  </div>`;
+  if(edit)h+=`<div class="sheet-foot"><button class="btn crit" id="ret">החזר לשטח</button><button class="btn pri grow" id="rel">שחרר לייצור ←</button></div>`;
+  $('#sheet').innerHTML=h;
+  if(!edit)return;
+  const keep=()=>{p.due=$('#due').value;p.finish=$('#fin').value;p.onote=$('#onote').value;save()};
+  ['#due','#fin','#onote'].forEach(s=>$(s).onchange=keep);
+  $('#sheet').querySelectorAll('[data-draw]').forEach(b=>b.onclick=()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.pdf,.dwg,.dxf,image/*';inp.onchange=()=>{if(inp.files[0]){p.drawings[b.dataset.draw]=inp.files[0].name;addHist(p,`צורף שרטוט לטיפוס ${b.dataset.draw}`,'נועה (משרד)');save();rePlan()}};inp.click()});
+  $('#ret').onclick=async()=>{const r=await ask('מה צריך לבדוק בשטח?',{input:true,ok:'החזר לשטח'});if(!r)return;p.status='measure';p.returned=r;addHist(p,'הוחזר לשטח: '+r,'נועה (משרד)');save();toast('הוחזר למודד');closePlan()};
+  $('#rel').onclick=()=>{keep();p.status='fab';p.released=Date.now();addHist(p,'שוחרר לייצור · אספקה '+fmtD(at(p.due,'12:00')),'נועה (משרד)');save();toast(`תוכנית ${p.id} שוחררה למפעל`);closePlan()};
+}
+function printPlan(p){
+  const G=groupsOf(p),lm=letterMap(p),s=site(p.proj),base='';
+  showDoc(`<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>תוכנית עבודה ${p.id}</title><style>
+  body{font-family:system-ui,Arial;margin:12mm;color:#111;font-size:11pt}header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px}header img{height:16mm}h1{margin:0;font-size:18pt}h2{font-size:12pt;margin:14px 0 6px;border-bottom:1px solid #999}
+  table{width:100%;border-collapse:collapse;font-size:10pt}th,td{border:1px solid #bbb;padding:4px 6px;text-align:right}th{background:#eee}.L{font-weight:800;text-align:center}.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ph img{width:100%;border:1px solid #ccc}.meta td{border:0;padding:2px 6px}
+  </style></head><body><header><img src="${base}logo-dark.png"><div style="flex:1"><h1>תוכנית עבודה ${p.id}</h1><div>${esc(s.n)}${p.bld?' · בניין '+esc(p.bld):''} · קומות ${esc(p.floors)}</div></div><div>הודפס ${fmtDT(Date.now())}</div></header>
+  <table class="meta"><tr><td><b>נמדד:</b> ${esc(p.by)} ${fmtD(p.created)}</td><td><b>אספקה:</b> ${p.due?fmtD(at(p.due,'12:00')):'—'}</td><td><b>גימור:</b> ${esc(p.finish)}</td></tr>${p.notes||p.onote?`<tr><td colspan="3"><b>הערות:</b> ${esc([p.notes,p.onote].filter(Boolean).join(' · '))}</td></tr>`:''}</table>
+  <h2>טיפוסים</h2><table><tr><th>טיפוס</th><th>תיאור</th><th>כמות</th><th>שרטוט</th></tr>${G.map(g=>`<tr><td class="L">${g.letter}</td><td>${esc(g.desc)}</td><td>${g.items.length}</td><td>${esc(p.drawings[g.letter]||'')}</td></tr>`).join('')}</table>
+  <h2>הזמנת חומר</h2>${matTable(p.items).replace(/class="[^"]*"/g,'')}
+  <h2>רשימת פריטים</h2><table><tr><th>#</th><th>טיפוס</th><th>קומה</th><th>דירה</th><th>מיקום</th><th>מידות</th><th>הערות</th><th>חיתוך</th><th>ריתוך</th><th>גלוון</th></tr>${p.items.map(i=>`<tr><td>${i.n}</td><td class="L">${lm[i.n]}</td><td>${esc(i.floor)}</td><td>${esc(i.apt)}</td><td>${esc(i.loc)}</td><td>${dims(i)}</td><td>${esc(i.m.notes||'')}</td><td></td><td></td><td></td></tr>`).join('')}</table>
+  ${p.items.some(i=>i.photos.length)?`<h2>סקיצות מהשטח</h2><div class="ph">${p.items.flatMap(i=>i.photos.map(ph=>`<div><img src="${ph}"><div>פריט ${i.n}</div></div>`)).join('')}</div>`:''}
+  <script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);
+}
+
+/* ===================== FACTORY ===================== */
+function renderFab(){
+  const list=DB.plans.filter(p=>p.status==='fab'&&p.items.some(i=>!i.load)).sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+  const all=list.flatMap(p=>p.items.filter(i=>!i.load).map(i=>({p,i})));
+  const ready=all.filter(x=>itemState(x.i,x.p)==='ready').length;
+  $('#view').innerHTML=`
+    <div class="kpis"><div class="kpi"><div class="v">${all.length}</div><div class="l">פריטים במפעל</div></div>
+      <div class="kpi"><div class="v" style="color:var(--warn)">${ready}</div><div class="l">מוכנים להעמסה</div></div>
+      <div class="kpi"><div class="v">${(all.reduce((a,x)=>a+kgOf(x.i),0)/1000).toFixed(1)} ט׳</div><div class="l">פלדה בתהליך</div></div></div>
+    <div class="note">במפעל עובדים לפי <b>טיפוסים</b>: כל הפריטים הזהים נחתכים ומרותכים יחד. מסמנים שלבים בלחיצה, וכשפריטים מוכנים לוחצים "העמסה" ומפיקים תעודת משלוח.</div>
+    <div class="list">${list.map(p=>{const d=p.due?Math.ceil((at(p.due,'12:00')-Date.now())/DAY):null;return planCard(p,d!=null?`<div class="tiny" style="margin-top:4px;color:${d<3?'var(--crit)':'var(--muted)'}">${d<0?`באיחור של ${-d} ימים`:`אספקה בעוד ${d} ימים`}</div>`:'')}).join('')||'<div class="empty">אין עבודות במפעל</div>'}</div>`;
+}
+function planFab(p){
+  const G=groupsOf(p),readyN=p.items.filter(i=>itemState(i,p)==='ready').length;
+  const tg=(i,k)=>`<button class="tg ${i.fab[k]?'on':''}" data-tg="${i.n}" data-k="${k}" ${i.load?'disabled':''}>${FAB[k]}</button>`;
+  $('#sheet').innerHTML=sheetHead(p,'ייצור – תוכנית')+`<div class="sheet-body">
+    <div class="panel">${progBar(p)}<dl class="kv" style="margin-top:10px"><dt>אספקה</dt><dd>${p.due?fmtD(at(p.due,'12:00')):'—'}</dd><dt>גימור</dt><dd>${esc(p.finish)}</dd>${p.onote?`<dt>הערות משרד</dt><dd>${esc(p.onote)}</dd>`:''}</dl></div>
+    ${G.map(g=>{const open=g.items.filter(i=>!i.load);return`<div class="panel"><div class="row" style="margin-bottom:4px"><span class="letter">${g.letter}</span><b class="grow">${esc(g.desc)}</b><span class="badge">×${g.items.length}</span></div>
+      ${p.drawings[g.letter]?`<div class="tiny muted">📎 שרטוט: ${esc(p.drawings[g.letter])}</div>`:''}
+      ${open.length?`<div class="row" style="margin:8px 0 2px"><span class="tiny muted grow">סמן לכל הטיפוס:</span>${Object.keys(FAB).map(k=>`<button class="btn sm" data-all="${g.letter}" data-k="${k}">${FAB[k]} ✓</button>`).join('')}</div>`:''}
+      ${g.items.map(i=>{const st=itemState(i,p);return`<div class="frow"><b style="min-width:22px">${i.n}</b><span class="grow small">${esc(locStr(i,p))}${i.issues.filter(x=>!x.closed).length?' <span class="badge crit">ליקוי</span>':''}${st==='loaded'||st==='installed'?` <span class="badge">${ST[st].n}</span>`:''}</span>${tg(i,'cut')}${tg(i,'weld')}${tg(i,'coat')}</div>`}).join('')}</div>`}).join('')}
+    <h2>רשימת חיתוך לפריטים שבמפעל</h2><div class="panel">${matTable(p.items.filter(i=>!i.load))}</div>
+  </div>
+  <div class="sheet-foot"><button class="btn pri grow" id="loadBtn" ${readyN?'':'disabled'}>העמסה ותעודת משלוח (${readyN} מוכנים)</button></div>`;
+  const byLetter={};G.forEach(g=>byLetter[g.letter]=g);
+  $('#sheet').querySelectorAll('[data-tg]').forEach(b=>b.onclick=()=>{const i=p.items.find(x=>x.n==b.dataset.tg);i.fab[b.dataset.k]=!i.fab[b.dataset.k];if(itemState(i,p)==='ready')toast(`פריט ${i.n} מוכן להעמסה`);save();rePlan()});
+  $('#sheet').querySelectorAll('[data-all]').forEach(b=>b.onclick=()=>{byLetter[b.dataset.all].items.filter(i=>!i.load).forEach(i=>i.fab[b.dataset.k]=true);addHist(p,`טיפוס ${b.dataset.all}: ${FAB[b.dataset.k]} הושלם`,'מפעל');save();rePlan()});
+  $('#loadBtn').onclick=()=>loadDlg(p);
+}
+function loadDlg(p){
+  const ready=p.items.filter(i=>itemState(i,p)==='ready'),fl={};ready.forEach(i=>(fl[i.floor]=fl[i.floor]||[]).push(i));
+  const b=dlg(`<h2 style="margin-top:0">העמסה – תוכנית ${p.id}</h2>
+    <div class="note">מסמנים כל פריט שעולה למשאית. מה שלא סומן נשאר במפעל ומופיע בהעמסה הבאה.</div>
+    ${Object.keys(fl).sort((a,b)=>a-b).map(f=>`<div class="grp row"><span class="grow">קומה ${f}</span><button class="btn sm" data-fl="${f}">כל הקומה</button></div>${fl[f].map(i=>`<label class="check"><input type="checkbox" data-l="${i.n}" data-f="${f}"><span class="grow"><b>${i.n}</b> · ${TYPES[i.type].n} · ${esc(i.loc)} <span class="muted small">${dims(i)}</span></span></label>`).join('')}`).join('')}
+    <div class="grid2" style="margin-top:10px"><div class="field"><label>נהג</label><select id="drv">${DB.workers.filter(w=>w.role==='נהג'||w.role==='ראש צוות').map(w=>`<option>${esc(w.n)}</option>`).join('')}</select></div><div class="field"><label>רכב</label><input id="car" value="משאית מנוף 12-345-67"></div></div>
+    <div class="row"><button class="btn" id="c">ביטול</button><button class="btn pri grow" id="ok">צור תעודת משלוח</button></div>`);
+  b.querySelectorAll('[data-fl]').forEach(x=>x.onclick=()=>b.querySelectorAll(`[data-f="${x.dataset.fl}"]`).forEach(c=>c.checked=true));
+  b.querySelector('#c').onclick=closeDlg;
+  b.querySelector('#ok').onclick=()=>{
+    const sel=[...b.querySelectorAll('[data-l]:checked')].map(c=>+c.dataset.l);if(!sel.length)return toast('לא סומן אף פריט');
+    const no='ת״מ '+(3122+DB.plans.reduce((a,x)=>a+x.deliveries.length,0));
+    const d={no,ts:Date.now(),driver:b.querySelector('#drv').value,car:b.querySelector('#car').value,items:sel};
+    p.deliveries.push(d);sel.forEach(n=>p.items.find(i=>i.n===n).load=no);addHist(p,`הועמס – ${no} (${sel.length} פריטים)`,d.driver);save();closeDlg();rePlan();
+    const bx=dlg(`<h2 style="margin-top:0">✓ ${no} נוצרה</h2><div class="small" style="margin-bottom:12px">${sel.length} פריטים יצאו לאתר ${esc(site(p.proj).n)}. צוות ההתקנה רואה אותם עכשיו בלשונית "התקנה".</div><div class="row"><button class="btn" id="c">סגור</button><button class="btn pri grow" id="pr">הדפס תעודת משלוח</button></div>`);
+    bx.querySelector('#c').onclick=closeDlg;bx.querySelector('#pr').onclick=()=>{closeDlg();printDelivery(p,d)};
+  };
+}
+function printDelivery(p,d){
+  const s=site(p.proj),base='';
+  showDoc(`<!DOCTYPE html><html dir="rtl"><head><meta charset="utf-8"><title>${d.no}</title><style>body{font-family:system-ui,Arial;margin:12mm;font-size:11pt}header{display:flex;gap:12px;align-items:center;border-bottom:2px solid #111;padding-bottom:8px}header img{height:15mm}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #bbb;padding:5px;text-align:right}th{background:#eee}.sig{margin-top:24mm;display:flex;gap:20mm}.sig div{flex:1;border-top:1px solid #000;padding-top:4px}</style></head><body>
+  <header><img src="${base}logo-dark.png"><div style="flex:1"><h2 style="margin:0">תעודת משלוח ${d.no}</h2>${esc(s.n)} · תוכנית עבודה ${p.id}</div><div>${fmtDT(d.ts)}<br>נהג: ${esc(d.driver)}<br>${esc(d.car||'')}</div></header>
+  <table><tr><th>#</th><th>פריט</th><th>מיקום</th><th>מידות</th><th>התקבל ✓</th></tr>${d.items.map(n=>p.items.find(i=>i.n===n)).filter(Boolean).map(i=>`<tr><td>${i.n}</td><td>${TYPES[i.type].n}</td><td>${esc(locStr(i,p))}</td><td>${dims(i)}</td><td></td></tr>`).join('')}</table>
+  <div class="sig"><div>חתימת הנהג</div><div>חתימת המקבל באתר</div></div><script>onload=()=>setTimeout(()=>print(),300)<\/script></body></html>`);
+}
+
+/* ===================== INSTALL ===================== */
+function renderInstall(){
+  const list=DB.plans.filter(p=>p.status==='fab'&&p.items.some(i=>i.load));
+  $('#view').innerHTML=`
+    <div class="note">צוות ההתקנה רואה מה הגיע לאתר ומסמן כל פריט שהותקן, אפשר עם תמונה. ליקוי נרשם ונשלח למשרד, ואם צריך הפריט חוזר למפעל. כשהכל מותקן, מנהל העבודה של הקבלן חותם על המסך.</div>
+    <div class="list">${list.map(p=>{const w=p.items.filter(i=>i.load&&!i.inst).length;return planCard(p,`<div class="tiny" style="margin-top:4px"><b>${w}</b> פריטים באתר ממתינים להתקנה</div>`)}).join('')||'<div class="empty">אין פריטים באתרים</div>'}</div>
+    <h2>הושלמו</h2><div class="list">${DB.plans.filter(p=>p.status==='done').map(p=>planCard(p)).join('')}</div>`;
+}
+function planInstall(p){
+  const all=p.items.length,inst=p.items.filter(i=>i.inst).length,allDone=inst===all;
+  const row=i=>{const st=itemState(i,p),open=i.issues.filter(x=>!x.closed),here=st==='installed'||st==='loaded';
+    return`<div class="frow" style="${here?'':'opacity:.55'}"><b style="min-width:22px">${i.n}</b>
+      <span class="grow small">${TYPES[i.type].n} · ${esc(i.loc)}${i.apt?' · דירה '+esc(i.apt):''} <span class="muted">${dims(i)}</span>
+      ${open.map(x=>`<br><span class="badge crit">${esc(x.reason)}</span> <span class="tiny">${esc(x.note||'')}</span>`).join('')}
+      ${st==='installed'?`<br><span class="tiny muted">הותקן ${fmtD(i.inst)} · ${esc(i.instBy||'')}${i.instPh?' · 📷':''}</span>`:''}</span>
+      ${here?`<button class="btn sm crit" data-iss="${i.n}">ליקוי</button><button class="tg ${i.inst?'on':''}" data-inst="${i.n}">${i.inst?'הותקן ✓':'הותקן?'}</button>`:`<span class="badge">${ST[st].n}</span>`}</div>`};
+  const fl={};p.items.forEach(i=>(fl[i.floor]=fl[i.floor]||[]).push(i));
+  $('#sheet').innerHTML=sheetHead(p,'התקנה – תוכנית')+`<div class="sheet-body">
+    <div class="panel">${progBar(p)}<div class="small" style="margin-top:8px">הותקנו <b>${inst}</b> מתוך ${all}</div></div>
+    ${p.deliveries.length?`<div class="panel"><h3 style="margin-top:0">משלוחים שהגיעו</h3>${p.deliveries.map(d=>`<div class="frow"><b>${d.no}</b><span class="grow small">${fmtDT(d.ts)} · ${esc(d.driver)} · ${d.items.length} פריטים</span></div>`).join('')}</div>`:''}
+    ${Object.keys(fl).sort((a,b)=>a-b).map(f=>`<div class="grp">קומה ${f}</div><div class="panel" style="padding:4px 12px">${fl[f].map(row).join('')}</div>`).join('')}
+  </div>
+  <div class="sheet-foot">${allDone?'<button class="btn okb grow" id="sign">חתימת מסירה – מנהל העבודה</button>':`<div class="grow small muted" style="align-self:center">חתימת המסירה תיפתח כשכל ${all} הפריטים יותקנו</div>`}</div>`;
+  $('#sheet').querySelectorAll('[data-inst]').forEach(b=>b.onclick=()=>{const i=p.items.find(x=>x.n==b.dataset.inst);
+    if(i.inst){i.inst=null;save();rePlan();return}
+    const bx=dlg(`<h2 style="margin-top:0">פריט ${i.n} הותקן</h2><div class="small muted" style="margin-bottom:10px">${esc(locStr(i,p))} · ${dims(i)}</div>
+      <div class="field"><label>מתקין</label><select id="by">${DB.workers.filter(w=>w.team.startsWith('צוות')).map(w=>`<option>${esc(w.n)}</option>`).join('')}</select></div>
+      <button class="btn block" id="ph" style="margin-bottom:10px">📷 צילום אחרי התקנה (רשות)</button><div id="phv"></div>
+      <div class="row"><button class="btn" id="c">ביטול</button><button class="btn okb grow" id="ok">אישור – הותקן</button></div>`);
+    let ph=null;
+    bx.querySelector('#ph').onclick=()=>pickImage(f=>shrink(f,800,u=>{ph=u;bx.querySelector('#phv').innerHTML=`<img src="${u}" style="width:100%;border-radius:10px;margin-bottom:10px">`}));
+    bx.querySelector('#c').onclick=closeDlg;
+    bx.querySelector('#ok').onclick=()=>{i.inst=Date.now();i.instBy=bx.querySelector('#by').value;if(ph)i.instPh=ph;i.issues.forEach(x=>x.closed=true);save();closeDlg();rePlan();toast(`פריט ${i.n} הותקן`)};
+  });
+  $('#sheet').querySelectorAll('[data-iss]').forEach(b=>b.onclick=()=>{const i=p.items.find(x=>x.n==b.dataset.iss);
+    const bx=dlg(`<h2 style="margin-top:0">ליקוי – פריט ${i.n}</h2>
+      <div class="field"><label>סיבה</label><select id="r">${ISSUE.map(x=>`<option>${x}</option>`).join('')}</select></div>
+      <div class="field"><label>פירוט</label><textarea id="nt" rows="2"></textarea></div>
+      <label class="check"><input type="checkbox" id="back"> להחזיר את הפריט למפעל לתיקון</label>
+      <div class="row" style="margin-top:10px"><button class="btn" id="c">ביטול</button><button class="btn pri grow" id="ok">דווח</button></div>`);
+    bx.querySelector('#c').onclick=closeDlg;
+    bx.querySelector('#ok').onclick=()=>{const r=bx.querySelector('#r').value,nt=bx.querySelector('#nt').value,back=bx.querySelector('#back').checked;
+      i.issues.push({ts:Date.now(),reason:r,note:nt,by:'צוות התקנה'});if(back){i.load=null;i.inst=null;i.fab={cut:true,weld:false,coat:false}}
+      addHist(p,`ליקוי בפריט ${i.n}: ${r}${back?' – הוחזר למפעל':''}`,'צוות התקנה');save();closeDlg();rePlan();toast(back?'הפריט הוחזר למפעל':'הליקוי נרשם ונשלח למשרד')};
+  });
+  $('#sign')&&($('#sign').onclick=()=>signDlg('חתימת מסירה',`תוכנית ${p.id} · ${all} פריטים הותקנו`,(name,img)=>{p.sign={name,img,ts:Date.now()};p.status='done';addHist(p,'נמסר ונחתם',name);save();toast('המסירה נחתמה');closePlan()}));
+}
+
+/* ===================== images & signatures ===================== */
+function pickImage(cb,capture='environment'){const f=$('#fileIn');f.setAttribute('capture',capture);f.onchange=e=>{const x=e.target.files[0];e.target.value='';if(x)cb(x)};f.click()}
+function shrink(file,max,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.72))};im.src=r.result};r.readAsDataURL(file)}
+const ED={img:null,ops:[],mode:'dim',cur:null,scale:1,cb:null};
+function openEditor(file,cb){
+  ED.cb=cb;ED.ops=[];ED.img=null;const c=$('#edCanvas');
+  const start=(w,h)=>{c.width=w;c.height=h;ED.scale=Math.max(w,h)/900;$('#editor').classList.add('on');drawEd()};
+  if(file){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1400/Math.max(im.width,im.height));ED.img=im;start(Math.round(im.width*k),Math.round(im.height*k))};im.src=r.result};r.readAsDataURL(file)}
+  else innerHeight>innerWidth?start(900,1200):start(1200,900);
+}
+function drawEd(){
+  const c=$('#edCanvas'),x=c.getContext('2d'),s=ED.scale;
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  if(ED.img)x.drawImage(ED.img,0,0,c.width,c.height);
+  else{x.strokeStyle='#e4e8ee';x.lineWidth=1;for(let g=0;g<c.width;g+=40){x.beginPath();x.moveTo(g,0);x.lineTo(g,c.height);x.stroke()}for(let g=0;g<c.height;g+=40){x.beginPath();x.moveTo(0,g);x.lineTo(c.width,g);x.stroke()}}
+  (ED.cur?[...ED.ops,ED.cur]:ED.ops).forEach(o=>{
+    if(o.t==='free'){x.strokeStyle='#16191D';x.lineWidth=3*s;x.lineCap='round';x.lineJoin='round';x.beginPath();o.p.forEach((p,k)=>k?x.lineTo(...p):x.moveTo(...p));x.stroke();return}
+    const[a,b]=o.p,ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    x.strokeStyle='#E2570B';x.lineWidth=4*s;x.lineCap='round';x.beginPath();x.moveTo(...a);x.lineTo(...b);x.stroke();
+    [a,b].forEach(p=>{const nx=Math.cos(ang+Math.PI/2)*12*s,ny=Math.sin(ang+Math.PI/2)*12*s;x.beginPath();x.moveTo(p[0]-nx,p[1]-ny);x.lineTo(p[0]+nx,p[1]+ny);x.stroke()});
+    if(o.label){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;x.font=`bold ${26*s}px system-ui,Arial`;const w=x.measureText(o.label).width+16*s,hh=36*s;
+      x.fillStyle='#E2570B';x.beginPath();x.roundRect?x.roundRect(mx-w/2,my-hh/2,w,hh,8*s):x.rect(mx-w/2,my-hh/2,w,hh);x.fill();x.fillStyle='#fff';x.textAlign='center';x.textBaseline='middle';x.fillText(o.label,mx,my+1)}
+  });
+}
+(function(){
+  const c=$('#edCanvas'),pt=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+  c.onpointerdown=e=>{try{c.setPointerCapture(e.pointerId)}catch(_){}const p=pt(e);ED.cur=ED.mode==='free'?{t:'free',p:[p]}:{t:'dim',p:[p,p]};drawEd()};
+  c.onpointermove=e=>{if(!ED.cur)return;const p=pt(e);if(ED.cur.t==='free')ED.cur.p.push(p);else ED.cur.p[1]=p;drawEd()};
+  c.onpointerup=async()=>{const o=ED.cur;ED.cur=null;if(!o)return;
+    if(o.t==='dim'){const[a,b]=o.p;if(Math.hypot(b[0]-a[0],b[1]-a[1])<30*ED.scale)return drawEd();
+      const v=await ask('מידה (ס״מ)',{input:true,num:true});if(v===null||!v.trim())return drawEd();o.label=v.trim()+(/^[\d.]+$/.test(v.trim())?' ס״מ':'')}
+    ED.ops.push(o);drawEd()};
+  $('#edMode').onclick=e=>{const b=e.target.closest('button');if(!b)return;ED.mode=b.dataset.m;$('#edMode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b))};
+  $('#edUndo').onclick=()=>{ED.ops.pop();drawEd()};
+  $('#edClose').onclick=async()=>{if(ED.ops.length&&!await ask('לצאת בלי לשמור?',{ok:'צא'}))return;$('#editor').classList.remove('on')};
+  $('#edSave').onclick=()=>{const c=$('#edCanvas'),k=Math.min(1,1000/Math.max(c.width,c.height)),o=document.createElement('canvas');o.width=c.width*k;o.height=c.height*k;o.getContext('2d').drawImage(c,0,0,o.width,o.height);$('#editor').classList.remove('on');ED.cb&&ED.cb(o.toDataURL('image/jpeg',.72))};
+})();
+function sigPad(c){
+  const r=c.getBoundingClientRect(),dpr=devicePixelRatio||1;c.width=r.width*dpr;c.height=r.height*dpr;
+  const x=c.getContext('2d');x.scale(dpr,dpr);x.lineWidth=2.4;x.lineCap='round';x.strokeStyle='#16191D';let d=false,e=true;
+  const p=ev=>{const b=c.getBoundingClientRect();return[ev.clientX-b.left,ev.clientY-b.top]};
+  c.onpointerdown=ev=>{d=true;e=false;try{c.setPointerCapture(ev.pointerId)}catch(_){}x.beginPath();x.moveTo(...p(ev))};
+  c.onpointermove=ev=>{if(!d)return;x.lineTo(...p(ev));x.stroke()};
+  c.onpointerup=()=>d=false;
+  return{clear:()=>{x.clearRect(0,0,c.width,c.height);e=true},empty:()=>e};
+}
+function signDlg(title,sub,cb,nameDefault=''){
+  const b=dlg(`<h2 style="margin-top:0">${title}</h2><div class="muted small" style="margin-bottom:10px">${sub}</div>
+    <div class="field"><label>שם החותם</label><input id="sgN" value="${esc(nameDefault)}" placeholder="שם ותפקיד"></div>
+    <canvas class="sigpad" id="sgC"></canvas><div class="row" style="justify-content:space-between;margin:6px 0 12px"><span class="small muted">חתימה באצבע</span><button class="btn ghost sm" id="sgClr">נקה</button></div>
+    <div class="row"><button class="btn" id="c">ביטול</button><button class="btn okb grow" id="ok">אשר וחתום</button></div>`);
+  const c=b.querySelector('#sgC'),pad=sigPad(c);
+  b.querySelector('#sgClr').onclick=pad.clear;b.querySelector('#c').onclick=closeDlg;
+  b.querySelector('#ok').onclick=()=>{const n=b.querySelector('#sgN').value.trim();if(!n)return toast('נא למלא שם');if(pad.empty())return toast('נא לחתום');const img=c.toDataURL('image/png');closeDlg();cb(n,img)};
+}
+
+/* ===================== ATTENDANCE ===================== */
+const AR={'שלום':'مرحبا','כניסה לעבודה':'دخول للعمل','יציאה מהעבודה':'خروج من العمل','עוד לא נכנסת היום':'لم تسجّل دخول اليوم','בעבודה מ-':'في العمل منذ ','יצאת ב-':'خرجت الساعة ',
+ 'האתר נפתח ב-':'الموقع يفتح الساعة ','האתר סגור היום':'الموقع مغلق اليوم','האתר נסגר ב-':'الموقع أُغلق الساعة ','תזכיר לי':'ذكّرني','תזכורת נקבעה':'تم ضبط التذكير','השעות שלי':'ساعاتي','השבוע':'هذا الأسبوع','החודש':'هذا الشهر','חודש קודם':'الشهر الماضي',
+ 'תאריך':'التاريخ','כניסה':'دخول','יציאה':'خروج','לתשלום':'للدفع','סה״כ':'المجموع','ימים':'أيام','שעות':'ساعات','ריכוז חודשי לחתימה':'ملخص شهري للتوقيع','חתום':'وقّع','נחתם':'تم التوقيع','הערה למשרד':'ملاحظة للمكتب',
+ 'אין יציאה':'لا يوجد خروج','המנהל יתקן':'المدير سيصحح','הסלפי נשלח':'تم إرسال الصورة','החתימה מאשרת שהשעות נכונות':'التوقيع يؤكد أن الساعات صحيحة','צלם':'صوّر','ביטול':'إلغاء','המשרד עוד לא פרסם':'المكتب لم ينشر الملخص بعد'};
+const tr=s=>S.lang==='ar'?(AR[s]||s):s;
+function siteHrs(sid,k){return siteHoursFor(site(sid),k)}
+function punchesOf(w,k){return DB.punches.filter(p=>p.w===w&&dkey(p.ts)===k).sort((a,b)=>a.ts-b.ts)}
+function dayRow(w,k){
+  const ps=punchesOf(w,k);if(!ps.length)return null;
+  const ins=ps.filter(p=>p.type==='in'),outs=ps.filter(p=>p.type==='out');
+  const first=ins[0]||ps[0],sid=first.site,hrs=siteHrs(sid,k)||site(sid).wk;
+  const inT=ins.length?ins[0].ts:null,outT=outs.length?outs[outs.length-1].ts:null;
+  const open=at(k,hrs[0]),close=at(k,hrs[1]),closed=Date.now()>close;
+  let paid=0,flag='';
+  if(inT&&outT){paid=Math.max(0,(Math.min(outT,close)-Math.max(inT,open))/36e5);if(paid>6)paid-=.5}
+  else if(inT&&!outT)flag=closed?'noout':'inside';
+  else if(!inT&&outT)flag='noin';
+  return{k,w,sid,inT,outT,paid,flag,ps,open,close,manual:ps.some(p=>p.src==='mgr'),far:ps.some(p=>p.dist!=null&&p.dist>1000),noloc:ps.some(p=>p.dist==null&&p.src==='app')};
+}
+function monthDays(ym){const[y,m]=ym.split('-').map(Number),a=[],today=dkey(Date.now());for(let d=1;d<=31;d++){const t=new Date(y,m-1,d,12);if(t.getMonth()!==m-1)break;const k=dkey(t);if(k>today)break;a.push(k)}return a}
+const ymOf=t=>dkey(t).slice(0,7);
+const prevYm=()=>{const d=new Date();d.setDate(1);d.setMonth(d.getMonth()-1);return ymOf(d)};
+const monthName=ym=>new Date(ym+'-15T12:00').toLocaleDateString('he-IL',{month:'long',year:'numeric'});
+function monthSum(w,ym){let days=0,paid=0,noout=0,manual=0,far=0;monthDays(ym).forEach(k=>{const r=dayRow(w,k);if(!r)return;if(r.inT)days++;paid+=r.paid;if(r.flag==='noout')noout++;if(r.manual)manual++;if(r.far)far++});return{days,paid,noout,manual,far}}
+function avatar(w){
+  const ww=worker(w),cols=['#E2570B','#2C60D0','#2E8555','#8e44ad','#B87A0E','#46505c','#c0392b'],c=cols[((ww.n||'').charCodeAt(0)+(ww.n||'').length)%cols.length];
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80"><rect width="80" height="80" fill="${c}"/><circle cx="40" cy="31" r="15" fill="#fff" opacity=".9"/><path d="M12 80c3-17 15-24 28-24s25 7 28 24z" fill="#fff" opacity=".9"/></svg>`;
+  return'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+const selfieOf=p=>p.photo||avatar(p.w);
+function distBadge(p){if(!p)return'';if(p.src==='mgr')return`<span class="badge info">ידני – ${esc(p.by||'מנהל')}</span>`;if(p.dist==null)return'<span class="badge warn">ללא מיקום</span>';if(p.dist>1000)return`<span class="badge crit">רחוק ${(p.dist/1000).toFixed(1)} ק״מ</span>`;return`<span class="badge ok">📍 ${p.dist} מ׳</span>`}
+
+function renderAtt(){
+  $('#view').innerHTML=`<div class="seg wide" id="attSeg" style="margin-bottom:12px">
+    ${[['worker','📱 עובד'],['today','מנהל – היום'],['month','חודשי ושכר'],['setup','הגדרות']].map(([k,n])=>`<button data-v="${k}" class="${S.attView===k?'on':''}">${n}</button>`).join('')}</div><div id="attBody"></div>`;
+  $('#attSeg').onclick=e=>{const b=e.target.closest('button');if(b){S.attView=b.dataset.v;renderAtt()}};
+  ({worker:attWorker,today:attToday,month:attMonth,setup:attSetup})[S.attView]();
+}
+
+/* ---- worker phone ---- */
+function attWorker(){
+  const w=worker(S.asW),k=dkey(Date.now()),ps=punchesOf(w.id,k),last=ps[ps.length-1],isIn=last&&last.type==='in';
+  const sid=isIn?last.site:(last?.site||w.site),hrs=siteHrs(sid,k),now=Date.now();
+  const canIn=hrs&&now>=at(k,hrs[0])&&now<at(k,hrs[1]);
+  const r=dayRow(w.id,k);
+  const status=!ps.length?tr('עוד לא נכנסת היום'):isIn?tr('בעבודה מ-')+hm(ps.find(p=>p.type==='in')?.ts||last.ts):tr('יצאת ב-')+hm(last.ts);
+  const blocked=!hrs?tr('האתר סגור היום'):now<at(k,hrs[0])?tr('האתר נפתח ב-')+hrs[0]:tr('האתר נסגר ב-')+hrs[1];
+  $('#attBody').innerHTML=`<div class="phone">
+    <div class="row" style="margin-bottom:10px"><span class="small muted">דמו – מציג כעובד:</span><select id="asW" class="grow" style="border:1px solid var(--line);border-radius:8px;padding:6px;min-height:38px">${DB.workers.map(x=>`<option value="${x.id}" ${x.id===w.id?'selected':''}>${esc(x.n)} – ${esc(x.role)}</option>`).join('')}</select>
+      <button class="btn sm" id="lng" title="שפה">${S.lang==='ar'?'עב':'ع'}</button></div>
+    <div class="panel" style="text-align:center">
+      <img src="${ps.length?selfieOf(last):avatar(w.id)}" style="width:84px;height:84px;border-radius:50%;object-fit:cover">
+      <div class="small muted" style="margin-top:6px">${tr('שלום')} ${esc(w.n)}</div>
+      <div class="status-big">${status}</div>
+      <div class="small">📍 ${esc(site(sid).n)}${hrs?` · ${hrs[0]}–${hrs[1]}`:''}</div>
+      <div style="margin-top:14px">${isIn
+        ?`<button class="btn dark bigbtn" id="outB">🤳 ${tr('יציאה מהעבודה')}</button>`
+        :canIn?`<button class="btn pri bigbtn" id="inB">🤳 ${tr('כניסה לעבודה')}</button>`
+        :`<div class="warnbox" style="margin:0">${blocked}</div>
+          ${hrs&&now<at(k,hrs[0])?`<button class="btn block" id="rem" style="margin-top:8px">🔔 ${tr('תזכיר לי')}</button>`:''}
+          <button class="btn ghost sm" id="force" style="margin-top:8px">(דמו) לרשום כניסה למרות השעה</button>`}</div>
+      ${r&&r.flag==='noout'?`<div class="warnbox" style="margin:10px 0 0">${tr('אין יציאה')} – ${tr('המנהל יתקן')}</div>`:''}
+    </div>
+    <div class="panel"><div class="row"><h2 style="margin:0" class="grow">🕒 ${tr('השעות שלי')}</h2><div class="seg" id="wp">${[['w',tr('השבוע')],['m',tr('החודש')],['p',tr('חודש קודם')]].map(([x,n])=>`<button data-p="${x}" class="${S.wp===x?'on':''}">${n}</button>`).join('')}</div></div>
+      <div id="myHours" style="margin-top:8px"></div></div>
+    <div class="panel" id="monSign"></div>
+    <div class="tiny muted" style="text-align:center">שעות לתשלום: מהמאוחר מבין ההגעה ופתיחת האתר, עד המוקדם מבין היציאה וסגירת האתר. ביום של יותר מ-6 שעות מנוכות 30 דק׳ הפסקה.</div>
+  </div>`;
+  $('#asW').onchange=e=>{S.asW=e.target.value;S.lang=worker(S.asW).lang==='ar'?'ar':'he';attWorker()};
+  $('#lng').onclick=()=>{S.lang=S.lang==='ar'?'he':'ar';attWorker()};
+  const punch=type=>selfieDlg(photo=>{
+    DB.punches.push({id:'p'+Date.now(),w:w.id,type,ts:Date.now(),site:sid,dist:Math.round(20+Math.random()*100),src:'app',photo});save();
+    toast(tr('הסלפי נשלח')+' · '+hm(Date.now()));attWorker();
+  });
+  $('#inB')&&($('#inB').onclick=()=>punch('in'));$('#outB')&&($('#outB').onclick=()=>punch('out'));
+  $('#force')&&($('#force').onclick=()=>punch('in'));
+  $('#rem')&&($('#rem').onclick=()=>{DB.remind[w.id]=k;save();toast(tr('תזכורת נקבעה')+' – '+hrs[0])});
+  $('#wp').onclick=e=>{const b=e.target.closest('button');if(b){S.wp=b.dataset.p;attWorker()}};
+  let days;
+  if(S.wp==='w'){const d=new Date();const s0=new Date(d.getFullYear(),d.getMonth(),d.getDate()-d.getDay(),12);days=[];for(let i=0;i<7;i++){const k2=dkey(s0.getTime()+i*DAY);if(k2<=k)days.push(k2)}}
+  else days=monthDays(S.wp==='m'?ymOf(Date.now()):prevYm());
+  const rows=days.map(x=>dayRow(w.id,x)).filter(Boolean);
+  $('#myHours').innerHTML=`<table><thead><tr><th>${tr('תאריך')}</th><th>${tr('כניסה')}</th><th>${tr('יציאה')}</th><th class="num">${tr('לתשלום')}</th></tr></thead><tbody>
+    ${rows.map(r=>`<tr><td>${dayName(r.k)} ${fmtD(at(r.k,'12:00'))}${r.manual?' <span class="badge info">✎</span>':''}</td><td class="times">${r.inT?hm(r.inT):'—'}</td><td class="times">${r.outT?hm(r.outT):(r.flag==='noout'?`<span class="badge crit">${tr('אין יציאה')}</span>`:r.flag==='inside'?'…':'—')}</td><td class="num">${r.paid?h1(r.paid):'—'}</td></tr>`).join('')||'<tr><td colspan="4" class="muted">—</td></tr>'}
+    </tbody><tfoot><tr><th>${tr('סה״כ')}</th><th colspan="2">${rows.filter(r=>r.inT).length} ${tr('ימים')}</th><th class="num">${h1(rows.reduce((a,r)=>a+r.paid,0))}</th></tr></tfoot></table>`;
+  const pm=prevYm(),pub=DB.published[pm],sig=(DB.sigs[pm]||{})[w.id],ms=monthSum(w.id,pm);
+  $('#monSign').innerHTML=`<h2 style="margin-top:0">✍️ ${tr('ריכוז חודשי לחתימה')} – ${monthName(pm)}</h2>
+    ${!pub?`<div class="muted small">${tr('המשרד עוד לא פרסם')} (מפרסמים ב"חודשי ושכר").</div>`
+      :`<div class="kpis" style="margin-bottom:8px"><div class="kpi"><div class="v">${ms.days}</div><div class="l">${tr('ימים')}</div></div><div class="kpi"><div class="v">${h1(ms.paid)}</div><div class="l">${tr('שעות')}</div></div></div>
+      ${sig?.img?`<div class="okbox" style="margin:0">✓ ${tr('נחתם')} ${fmtDT(sig.ts)}<br><img src="${sig.img}" style="height:46px;background:#fff;border-radius:6px;margin-top:4px"></div>`
+        :sig?.note?`<div class="warnbox" style="margin:0">${tr('הערה למשרד')}: ${esc(sig.note)}</div>`
+        :`<div class="row"><button class="btn" id="noteB">${tr('הערה למשרד')}</button><button class="btn okb grow" id="signB">${tr('חתום')}</button></div>`}`}`;
+  $('#signB')&&($('#signB').onclick=()=>signDlg(tr('ריכוז חודשי לחתימה'),`${esc(w.n)} · ${monthName(pm)} · ${ms.days} ${tr('ימים')} · ${h1(ms.paid)} ${tr('שעות')}<br>${tr('החתימה מאשרת שהשעות נכונות')}`,(n,img)=>{(DB.sigs[pm]=DB.sigs[pm]||{})[w.id]={ts:Date.now(),img,name:n};save();attWorker();toast(tr('נחתם'))},w.n));
+  $('#noteB')&&($('#noteB').onclick=async()=>{const t=await ask(tr('הערה למשרד'),{input:true});if(t){(DB.sigs[pm]=DB.sigs[pm]||{})[w.id]={note:t,ts:Date.now()};save();attWorker();toast('ההערה נשלחה למשרד')}});
+}
+function selfieDlg(cb){
+  const b=dlg(`<h2 style="margin-top:0">🤳 ${tr('צלם')}</h2><video class="selfie" id="vid" autoplay playsinline muted></video>
+    <div class="small muted" id="camMsg" style="margin:6px 0">מפעיל מצלמה קדמית… השעה והמיקום נרשמים אוטומטית עם הצילום.</div>
+    <div class="row"><button class="btn" id="c">${tr('ביטול')}</button><button class="btn" id="alt">📷 מצלמת הטלפון</button><button class="btn pri grow" id="snap">${tr('צלם')}</button></div>`);
+  const vid=b.querySelector('#vid');let ok=false;
+  if(navigator.mediaDevices?.getUserMedia){navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false}).then(s=>{window._stream=s;vid.srcObject=s;ok=true;b.querySelector('#camMsg').textContent='המיקום מאומת מול כתובת האתר.'}).catch(()=>{b.querySelector('#camMsg').textContent='אין גישה למצלמה בדפדפן הזה. "מצלמת הטלפון" פותחת את המצלמה הרגילה, ו"צלם" רושם צילום דמו.'})}
+  else b.querySelector('#camMsg').textContent='אין מצלמה. "צלם" רושם צילום דמו.';
+  b.querySelector('#c').onclick=closeDlg;
+  b.querySelector('#alt').onclick=()=>pickImage(f=>shrink(f,320,u=>{closeDlg();cb(u)}),'user');
+  b.querySelector('#snap').onclick=()=>{let u=null;if(ok&&vid.videoWidth){const c=document.createElement('canvas'),k=320/Math.max(vid.videoWidth,vid.videoHeight);c.width=vid.videoWidth*k;c.height=vid.videoHeight*k;const x=c.getContext('2d');x.translate(c.width,0);x.scale(-1,1);x.drawImage(vid,0,0,c.width,c.height);u=c.toDataURL('image/jpeg',.7)}closeDlg();cb(u)};
+}
+
+/* ---- manager today ---- */
+function attToday(){
+  const k=S.attDay||dkey(Date.now()),isToday=k===dkey(Date.now());
+  const siteIds=S.attSite==='all'?DB.sites.map(s=>s.id):[S.attSite];
+  let h='',totIn=0,totOn=0,totAbs=0;
+  siteIds.forEach(sid=>{
+    const s=site(sid),hrs=siteHrs(sid,k);
+    const rows=DB.workers.filter(w=>w.active&&(w.site===sid||punchesOf(w.id,k).some(p=>p.site===sid))).map(w=>({w,r:dayRow(w.id,k)})).filter(x=>!x.r||x.r.sid===sid);
+    const absent=rows.filter(x=>!x.r);
+    if(!rows.length&&S.attSite==='all')return;
+    const inN=rows.filter(x=>x.r?.inT).length,on=rows.filter(x=>x.r?.flag==='inside').length,out=rows.filter(x=>x.r?.outT).length,noout=rows.filter(x=>x.r?.flag==='noout').length;
+    totIn+=inN;totOn+=on;if(hrs)totAbs+=absent.filter(x=>!DB.absent[x.w.id+'|'+k]).length;
+    h+=`<div class="panel"><div class="sitehead"><b class="grow">${s.kind==='factory'?'🏭':'🏗️'} ${esc(s.n)}</b><span class="small muted">${hrs?hrs.join('–'):'סגור'}</span></div>
+      <div class="counts"><span class="badge ok">נרשמו ${inN}</span><span class="badge acc">בשטח ${on}</span><span class="badge">יצאו ${out}</span>${hrs&&absent.length?`<span class="badge crit">לא נרשמו ${absent.length}</span>`:''}${noout?`<span class="badge crit">אין יציאה ${noout}</span>`:''}</div>
+      ${rows.sort((a,b)=>(a.r?.inT||9e15)-(b.r?.inT||9e15)).map(({w,r})=>{
+        if(!r){const am=DB.absent[w.id+'|'+k];return`<div class="prow"><img class="av" src="${avatar(w.id)}" style="filter:grayscale(1);opacity:.55"><div class="grow"><div class="nm">${esc(w.n)} <span class="tiny muted">${esc(w.role)}</span></div><div class="tiny">${am?`<span class="badge">${esc(am)}</span>`:hrs?'<span class="badge crit">לא נרשם</span>':'<span class="badge">יום סגור</span>'}</div></div>
+          ${hrs?`<button class="btn sm" data-man="${w.id}" data-s="${sid}">הוסף ידנית</button>${am?'':`<button class="btn sm" data-abs="${w.id}">נעדר</button>`}`:''}</div>`}
+        const pin=r.ps.find(p=>p.type==='in');
+        return`<div class="prow"><img class="av" src="${pin?selfieOf(pin):avatar(w.id)}" data-big="${pin?pin.id:''}"><div class="grow" style="min-width:0"><div class="nm">${esc(w.n)} <span class="tiny muted">${esc(w.role)}${w.emp!=='ישיר'?' · '+esc(w.emp):''}</span></div>
+          <div class="tiny">${distBadge(pin)}${r.flag==='noout'?' <span class="badge crit">אין יציאה</span>':''}${r.flag==='inside'?' <span class="badge acc">בשטח</span>':''}</div></div>
+          <div style="text-align:end"><div class="times">${r.inT?hm(r.inT):'—'} – ${r.outT?hm(r.outT):'…'}</div><div class="tiny muted">${r.paid?h1(r.paid)+' ש׳':''}</div>
+          ${r.flag==='noout'&&hrs?`<button class="btn sm" data-close="${w.id}" data-s="${sid}" style="margin-top:4px">השלם יציאה ${hrs[1]}</button>`:''}</div></div>`}).join('')||'<div class="muted small">אין עובדים</div>'}
+    </div>`;
+  });
+  $('#attBody').innerHTML=`<div class="row" style="margin-bottom:10px"><select id="sSel" class="grow" style="border:1px solid var(--line);border-radius:10px;padding:10px;min-height:44px;background:#fff"><option value="all">כל האתרים</option>${DB.sites.map(s=>`<option value="${s.id}" ${S.attSite===s.id?'selected':''}>${esc(s.n)}</option>`).join('')}</select>
+      <div class="seg"><button id="dPrev" aria-label="יום קודם">→</button><button style="min-width:92px">${dayName(k)} ${fmtD(at(k,'12:00'))}</button><button id="dNext" ${isToday?'disabled':''} aria-label="יום הבא">←</button></div></div>
+    <div class="kpis"><div class="kpi"><div class="v">${totIn}</div><div class="l">נרשמו</div></div><div class="kpi"><div class="v">${totOn}</div><div class="l">בשטח עכשיו</div></div><div class="kpi"><div class="v" style="color:var(--crit)">${totAbs}</div><div class="l">לא נרשמו</div></div></div>`+h;
+  $('#sSel').onchange=e=>{S.attSite=e.target.value;attToday()};
+  $('#dPrev').onclick=()=>{S.attDay=dkey(at(k,'12:00')-DAY);attToday()};
+  $('#dNext').onclick=()=>{if(!isToday){S.attDay=dkey(at(k,'12:00')+DAY);attToday()}};
+  $('#attBody').querySelectorAll('[data-big]').forEach(im=>im.onclick=()=>{const p=DB.punches.find(x=>x.id===im.dataset.big);if(!p)return;const b=dlg(`<img src="${selfieOf(p)}" style="width:100%;max-height:60vh;object-fit:contain;border-radius:12px;background:#eee"><div class="row" style="margin-top:8px"><b class="grow">${esc(worker(p.w).n)}</b><span>${fmtDT(p.ts)}</span></div><div style="margin:6px 0 10px">${esc(site(p.site).n)} ${distBadge(p)}</div>${p.photo?'':'<div class="tiny muted" style="margin-bottom:8px">בנתוני הדמו אין צילומים אמיתיים, לכן מוצגת דמות.</div>'}<button class="btn block" id="c">סגור</button>`);b.querySelector('#c').onclick=closeDlg});
+  $('#attBody').querySelectorAll('[data-close]').forEach(b=>b.onclick=async()=>{
+    if(!await ask(`${worker(b.dataset.close).n} היה באתר עד הסגירה? היציאה תירשם בשעת הסגירה.`))return;
+    const hrs=siteHrs(b.dataset.s,k);DB.punches.push({id:'m'+Date.now(),w:b.dataset.close,type:'out',ts:at(k,hrs[1]),site:b.dataset.s,dist:null,src:'mgr',by:'מנהל',why:'השלמת יציאה בשעת הסגירה'});save();toast('היציאה הושלמה');attToday()});
+  $('#attBody').querySelectorAll('[data-abs]').forEach(b=>b.onclick=async()=>{const r=await ask('סיבת היעדרות',{input:true,def:'מחלה',options:['מחלה','חופש','מילואים','לא הודיע']});if(!r)return;DB.absent[b.dataset.abs+'|'+k]=r;save();attToday()});
+  $('#attBody').querySelectorAll('[data-man]').forEach(b=>b.onclick=()=>manualDlg(b.dataset.man,b.dataset.s,k));
+}
+function manualDlg(wid,sid,k){
+  const hrs=siteHrs(sid,k)||site(sid).wk;
+  const b=dlg(`<h2 style="margin-top:0">הוספה ידנית – ${esc(worker(wid).n)}</h2><div class="small muted" style="margin-bottom:10px">${esc(site(sid).n)} · ${dayName(k)} ${fmtD(at(k,'12:00'))}</div>
+    <div class="grid2"><div class="field"><label>כניסה</label><input type="time" id="mi" value="${hrs[0]}"></div><div class="field"><label>יציאה (רשות)</label><input type="time" id="mo" value="${k<dkey(Date.now())?hrs[1]:''}"></div></div>
+    <div class="field"><label>סיבה (חובה)</label><select id="mr"><option>הטלפון של העובד לא עבד</option><option>שכח להירשם – אישרתי שהיה באתר</option><option>עבד באתר אחר בהוראתי</option></select></div>
+    <div class="note" style="margin:0 0 10px">רישום ידני מסומן בדוחות ובאקסל, עם שם המנהל והסיבה.</div>
+    <div class="row"><button class="btn" id="c">ביטול</button><button class="btn pri grow" id="ok">שמור</button></div>`);
+  b.querySelector('#c').onclick=closeDlg;
+  b.querySelector('#ok').onclick=()=>{const why=b.querySelector('#mr').value,mi=b.querySelector('#mi').value,mo=b.querySelector('#mo').value;if(!mi)return;
+    DB.punches.push({id:'m'+Date.now(),w:wid,type:'in',ts:at(k,mi),site:sid,dist:null,src:'mgr',by:'מנהל',why});
+    if(mo)DB.punches.push({id:'m'+Date.now()+'o',w:wid,type:'out',ts:at(k,mo),site:sid,dist:null,src:'mgr',by:'מנהל',why});
+    delete DB.absent[wid+'|'+k];save();closeDlg();toast('נשמר');attToday()};
+}
+
+/* ---- monthly ---- */
+function attMonth(){
+  const ym=S.attMonth||ymOf(Date.now()),pm=prevYm(),isPrev=ym===pm;
+  const rows=DB.workers.map(w=>({w,...monthSum(w.id,ym)}));
+  const bySite={};monthDays(ym).forEach(k=>DB.workers.forEach(w=>{const r=dayRow(w.id,k);if(!r||!r.paid)return;const x=bySite[r.sid]=bySite[r.sid]||{h:0,cost:0};x.h+=r.paid;x.cost+=r.paid*(ROLE_RATE[w.role]||60)}));
+  const tot=rows.reduce((a,r)=>a+r.paid,0),check=rows.reduce((a,r)=>a+r.noout,0),sigs=DB.sigs[ym]||{};
+  $('#attBody').innerHTML=`<div class="row" style="margin-bottom:10px"><div class="seg">${[pm,ymOf(Date.now())].map(m=>`<button data-m="${m}" class="${ym===m?'on':''}">${monthName(m)}</button>`).join('')}</div><span class="grow"></span><button class="btn" id="xl">${TOP?'ייצוא לאקסל לשכר':'העתק לאקסל לשכר'}</button></div>
+    <div class="kpis"><div class="kpi"><div class="v">${h1(tot)}</div><div class="l">שעות לתשלום</div></div><div class="kpi"><div class="v" style="color:${check?'var(--crit)':'var(--ok)'}">${check}</div><div class="l">ימים לבדיקה (אין יציאה)</div></div>
+      <div class="kpi"><div class="v">${Object.values(sigs).filter(s=>s.img).length}/${DB.workers.length}</div><div class="l">חתמו על הריכוז</div></div></div>
+    ${isPrev?(DB.published[ym]?`<div class="okbox">הריכוז פורסם לעובדים ב-${fmtDT(DB.published[ym])}. כל עובד רואה אותו בטלפון וחותם באצבע.</div>`:`<div class="warnbox row"><span class="grow">החודש הסתיים. אחרי בדיקת הימים המסומנים, מפרסמים את הריכוז לחתימת העובדים.</span><button class="btn pri sm" id="pub">פרסם לחתימה</button></div>`):''}
+    <div class="panel tablewrap"><table><thead><tr><th>עובד</th><th>מעסיק</th><th class="num">ימים</th><th class="num">שעות</th><th>לבדיקה</th><th>חתימה</th></tr></thead><tbody>
+    ${rows.map(r=>{const sg=sigs[r.w.id];return`<tr class="click" data-wd="${r.w.id}"><td><b>${esc(r.w.n)}</b><div class="tiny muted">${esc(r.w.role)} · ${esc(r.w.team)}</div></td><td class="small">${esc(r.w.emp)}</td><td class="num">${r.days}</td><td class="num"><b>${h1(r.paid)}</b></td><td>${r.noout?`<span class="badge crit">אין יציאה ${r.noout}</span> `:''}${r.manual?`<span class="badge info">ידני ${r.manual}</span> `:''}${r.far?`<span class="badge warn">רחוק ${r.far}</span>`:''}</td>
+      <td>${sg?.img?'<span class="badge ok">✍️ נחתם</span>':sg?.note?'<span class="badge warn">הערה</span>':isPrev&&DB.published[ym]?'<span class="badge">ממתין</span>':'—'}</td></tr>`}).join('')}</tbody></table></div>
+    <h2>עלות עבודה לפי אתר</h2><div class="panel"><table><thead><tr><th>אתר</th><th class="num">שעות</th><th class="num">עלות משוערת</th></tr></thead><tbody>
+      ${Object.entries(bySite).map(([sid,x])=>`<tr><td>${esc(site(sid).n)}</td><td class="num">${h1(x.h)}</td><td class="num">${ils(x.cost)}</td></tr>`).join('')}</tbody></table>
+      <div class="tiny muted" style="margin-top:6px">לפי תעריף שעתי לכל תפקיד. כך רואים כמה עלתה העבודה בכל פרויקט מול המחיר בחוזה.</div></div>`;
+  $('#attBody').querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{S.attMonth=b.dataset.m;attMonth()});
+  $('#pub')&&($('#pub').onclick=()=>{DB.published[ym]=Date.now();save();toast('הריכוז פורסם לעובדים');attMonth()});
+  $('#attBody').querySelectorAll('[data-wd]').forEach(r=>r.onclick=()=>workerMonthDlg(r.dataset.wd,ym));
+  $('#xl').onclick=()=>{
+    const lines=[['עובד','תפקיד','מעסיק','תאריך','יום','אתר','כניסה','יציאה','שעות לתשלום','הערה']];
+    DB.workers.forEach(w=>monthDays(ym).forEach(k=>{const r=dayRow(w.id,k);if(!r)return;lines.push([w.n,w.role,w.emp,fmtD(at(k,'12:00')),dayName(k),site(r.sid).n,r.inT?hm(r.inT):'',r.outT?hm(r.outT):'',h1(r.paid),r.flag==='noout'?'אין יציאה':r.manual?'רישום ידני':''])}));
+    if(!TOP)return copyText(lines.map(l=>l.join('\t')).join('\n'),'נוכחות '+monthName(ym));
+    const csv='\ufeff'+lines.map(l=>l.map(c=>'"'+String(c).replace(/"/g,'""')+'"').join(',')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=`נוכחות-${ym}.csv`;a.click();toast('הקובץ ירד');
+  };
+}
+function workerMonthDlg(wid,ym){
+  const w=worker(wid),days=monthDays(ym).map(k=>dayRow(wid,k)).filter(Boolean),sg=(DB.sigs[ym]||{})[wid];
+  const b=dlg(`<div class="row"><img src="${avatar(wid)}" class="av"><div class="grow"><h2 style="margin:0">${esc(w.n)}</h2><div class="small muted">${esc(w.role)} · ${esc(w.team)} · ${esc(w.emp)}</div></div><button class="btn sm" id="c">סגור</button></div>
+    <h3>${monthName(ym)}</h3><div class="tablewrap"><table><thead><tr><th>יום</th><th>אתר</th><th>שעות</th><th class="num">לתשלום</th></tr></thead><tbody>
+    ${days.map(r=>`<tr><td>${dayName(r.k)} ${fmtD(at(r.k,'12:00'))}</td><td class="small">${esc(site(r.sid).n.split(' – ')[0])}</td><td class="times small">${r.inT?hm(r.inT):'—'}–${r.outT?hm(r.outT):'?'} ${r.flag==='noout'?'<span class="badge crit">אין יציאה</span>':''}${r.manual?' <span class="badge info">ידני</span>':''}${r.far?' <span class="badge warn">רחוק</span>':''}</td><td class="num">${r.paid?h1(r.paid):'—'}</td></tr>`).join('')}
+    </tbody><tfoot><tr><th colspan="3">סה״כ ${days.filter(r=>r.inT).length} ימים</th><th class="num">${h1(days.reduce((a,r)=>a+r.paid,0))}</th></tr></tfoot></table></div>
+    ${sg?.img?`<div class="okbox" style="margin-top:10px">נחתם ע״י העובד ${fmtDT(sg.ts)}<br><img src="${sg.img}" style="height:46px;background:#fff;border-radius:6px"></div>`:sg?.note?`<div class="warnbox" style="margin-top:10px">הערת העובד: ${esc(sg.note)}</div>`:''}`);
+  b.querySelector('#c').onclick=closeDlg;
+}
+
+/* ---- setup ---- */
+function attSetup(){
+  $('#attBody').innerHTML=`<div class="row"><h2 class="grow">עובדים (${DB.workers.length})</h2><button class="btn pri sm" id="addW">+ עובד</button></div>
+    <div class="panel tablewrap"><table><thead><tr><th>עובד</th><th>צוות</th><th>אתר קבוע</th><th>שפה</th><th></th></tr></thead><tbody>
+    ${DB.workers.map(w=>`<tr><td><b>${esc(w.n)}</b><div class="tiny muted">${esc(w.role)}${w.emp!=='ישיר'?' · '+esc(w.emp):''}</div></td><td class="small">${esc(w.team)}</td><td class="small">${esc(site(w.site).n.split(' – ')[0])}</td><td class="small">${w.lang==='ar'?'ערבית':'עברית'}</td><td><button class="btn sm" data-link="${w.id}">שלח קישור</button></td></tr>`).join('')}</tbody></table>
+    <div class="tiny muted" style="margin-top:6px">כל עובד מקבל מהמנהל קישור אישי בוואטסאפ ומוסיף אייקון למסך הבית. מספרי הטלפון של העובדים לא נשמרים במערכת.</div></div>
+    <h2>אתרים ושעות פעילות</h2><div class="panel">${DB.sites.map(s=>`<div class="frow"><span style="font-size:22px">${s.kind==='factory'?'🏭':'🏗️'}</span><span class="grow"><b>${esc(s.n)}</b><div class="tiny muted">א׳–ה׳ ${s.wk.join('–')} · ו׳ ${s.fri?s.fri.join('–'):'סגור'} · 📍 ממופה (רדיוס 300 מ׳)</div></span><button class="btn sm" data-hrs="${s.id}">שעות</button></div>`).join('')}</div>
+    <div class="panel"><h3 style="margin-top:0">כללי הנוכחות</h3><ul class="small" style="margin:0;padding-inline-start:18px;line-height:1.8">
+      <li>כל עובד נרשם מהטלפון שלו בסלפי. השעה והמיקום נרשמים אוטומטית.</li>
+      <li>כניסה אפשרית רק בשעות הפעילות של האתר. יציאה אפשרית תמיד.</li>
+      <li>מי שלא יצא עד הסגירה מסומן "אין יציאה". המנהל משלים יציאה בשעת הסגירה, רק אם העובד אכן היה באתר.</li>
+      <li>רישום ידני של מנהל מחייב סיבה, והוא מסומן בדוחות.</li>
+      <li>שעות לתשלום נספרות רק בתוך שעות האתר. ביום של יותר מ-6 שעות מנוכות 30 דק׳ הפסקה.</li>
+      <li>בסוף החודש המשרד מפרסם ריכוז, העובד חותם עליו באצבע, והחתימה עוברת לשכר ולחברת כ״א.</li>
+      <li>הממשק לעובד בעברית או בערבית.</li></ul></div>
+    <div class="small muted" style="text-align:center;margin:20px 0"><button class="btn ghost sm" id="reset">איפוס נתוני הדמו</button></div>`;
+  $('#attBody').querySelectorAll('[data-link]').forEach(b=>b.onclick=()=>toast(`בגרסה הסופית נפתח וואטסאפ עם קישור אישי ל${worker(b.dataset.link).n}`));
+  $('#attBody').querySelectorAll('[data-hrs]').forEach(b=>b.onclick=async()=>{const s=site(b.dataset.hrs);const v=await ask('שעות א׳–ה׳ (למשל 06:30-15:30)',{input:true,def:s.wk.join('-')});if(!v)return;const m=v.match(/(\d\d:\d\d)\s*-\s*(\d\d:\d\d)/);if(!m)return toast('פורמט לא תקין');s.wk=[m[1],m[2]];save();attSetup()});
+  $('#addW').onclick=()=>{const b=dlg(`<h2 style="margin-top:0">עובד חדש</h2><div class="field"><label>שם</label><input id="n"></div>
+    <div class="grid2"><div class="field"><label>תפקיד</label><select id="r">${Object.keys(ROLE_RATE).map(x=>`<option>${x}</option>`).join('')}</select></div><div class="field"><label>שפה</label><select id="l"><option value="he">עברית</option><option value="ar">ערבית</option></select></div></div>
+    <div class="grid2"><div class="field"><label>אתר קבוע</label><select id="s">${DB.sites.map(s=>`<option value="${s.id}">${esc(s.n)}</option>`).join('')}</select></div><div class="field"><label>מעסיק</label><select id="e"><option>ישיר</option><option>כ״א – כוח אדם א׳</option></select></div></div>
+    <div class="row"><button class="btn" id="c">ביטול</button><button class="btn pri grow" id="ok">הוסף</button></div>`);
+    b.querySelector('#c').onclick=closeDlg;b.querySelector('#ok').onclick=()=>{const n=b.querySelector('#n').value.trim();if(!n)return toast('נא למלא שם');const sid=b.querySelector('#s').value;
+      DB.workers.push({id:'w'+Date.now(),n,role:b.querySelector('#r').value,site:sid,team:sid==='f'?'מפעל':'שטח',lang:b.querySelector('#l').value,emp:b.querySelector('#e').value,active:true});save();closeDlg();attSetup();toast('העובד נוסף')}};
+  $('#reset').onclick=async()=>{if(await ask('לאפס את כל נתוני הדמו?',{ok:'אפס',danger:true})){DB=makeDemo();save();render();toast('אופס')}};
+}
+
+addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#dlg').classList.contains('on'))closeDlg();else if(S.open)closePlan()}});
+render();
+</script>
+</body>
+</html>
