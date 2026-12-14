@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B1F24">
+<title>G.N. Metal — מדריך קצר לאפליקציה</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--steel:#1B1F24;--paper:#F3F4F6;--ink:#16191D;--muted:#5F6873;--line:#DADFE5;--accent:#E2570B;--accent-wash:#FDEDE1;--ok:#2E8555;--ok-wash:#E2F0E8;--blue:#2C60D0;--red:#C93E30}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink);font-size:17px;line-height:1.6}
+header{background:var(--steel);color:#fff;padding:18px 18px 22px;text-align:center}
+header img{height:46px}
+header h1{font-size:23px;margin:10px 0 4px}
+header p{margin:0;opacity:.8;font-size:15px}
+main{max-width:680px;margin:0 auto;padding:14px 14px 40px}
+nav.toc{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 16px}
+nav.toc a{background:#fff;border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:14px;color:var(--ink);text-decoration:none;font-weight:600}
+section{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px 16px 10px;margin-bottom:14px}
+h2{font-size:20px;margin:0 0 8px;display:flex;align-items:center;gap:10px}
+h2 .n{background:var(--accent);color:#fff;border-radius:50%;width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;font-size:16px;flex:none}
+h3{font-size:17px;margin:14px 0 4px}
+p{margin:6px 0}
+ol,ul{margin:6px 0;padding-inline-start:22px}
+li{margin:4px 0}
+b.btn{display:inline-block;background:var(--accent-wash);color:#B5430A;border-radius:7px;padding:0 6px;font-weight:700;white-space:nowrap}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0}
+.flow span{background:var(--paper);border:1px solid var(--line);border-radius:8px;padding:3px 9px;font-size:14px;font-weight:600}
+.flow i{font-style:normal;color:var(--muted)}
+.types{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.types div{border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:15px}
+.types b{display:block;font-size:16px}
+figure{margin:12px auto 8px;max-width:270px;text-align:center}
+figure img{width:100%;border-radius:18px;border:6px solid var(--steel);box-shadow:0 6px 18px rgba(0,0,0,.15);display:block}
+figcaption{font-size:13px;color:var(--muted);margin-top:6px}
+.two{display:flex;gap:10px;justify-content:center}
+.two figure{flex:1;max-width:220px;margin-inline:0}
+.tip{background:var(--ok-wash);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px}
+.warn{background:var(--accent-wash);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px}
+.note{font-size:13px;color:var(--muted);text-align:center;margin-top:20px}
+</style>
+</head>
+<body>
+<header>
+  <img src="logo-white.png" alt="G.N. Metal Industries">
+  <h1>מדריך קצר לאפליקציה</h1>
+  <p>משימות, יומן, נוכחות ושכר – הכל במקום אחד</p>
+</header>
+<main>
+<nav class="toc">
+  <a href="#start">מתחילים</a><a href="#new">משימה חדשה</a><a href="#measure">מדידה</a><a href="#install">התקנה</a><a href="#repair">תיקון ושונות</a><a href="#day">יומן ונוכחות</a><a href="#team">צוות ושכר</a><a href="#settings">הגדרות</a><a href="#tips">טיפים</a>
+</nav>
+
+<section id="start">
+  <h2><span class="n">1</span>מתחילים (פעם אחת)</h2>
+  <ol>
+    <li>פותחים את <b>הקישור האישי</b> שקיבלת בוואטסאפ. באנדרואיד ב-Chrome, באייפון ב-Safari.</li>
+    <li>כותבים את השם שלך.</li>
+    <li>מוסיפים למסך הבית:
+      <ul>
+        <li><b>אנדרואיד:</b> שלוש הנקודות למעלה ← <b>הוספה למסך הבית</b>.</li>
+        <li><b>אייפון:</b> כפתור השיתוף ⬆️ ← <b>הוסף למסך הבית</b>.</li>
+      </ul>
+    </li>
+    <li>בלשונית <b>צוות ושכר</b> לוחצים <b class="btn">+ עובד</b> ומוסיפים את העובדים: שם, תפקיד, ושכר שעתי או יומי.</li>
+  </ol>
+  <p>למטה יש שלוש לשוניות: <b>משימות</b>, <b>יומן ונוכחות</b>, <b>צוות ושכר</b>.</p>
+  <figure><img src="guide/1-home.jpg" alt="מסך המשימות" loading="lazy"><figcaption>מסך המשימות. למעלה מופיע "דורש טיפול", כלומר מה מחכה לך.</figcaption></figure>
+</section>
+
+<section id="new">
+  <h2><span class="n">2</span>משימה חדשה</h2>
+  <p>לוחצים <b class="btn">+ משימה חדשה</b> ובוחרים את סוג המשימה:</p>
+  <div class="types">
+    <div><b style="color:var(--blue)">מדידה</b>מעקות, מאחזי יד, סולמות, פרגולות…</div>
+    <div><b style="color:var(--accent)">התקנה</b>מועד, צוות, חומרים וציוד</div>
+    <div><b style="color:var(--red)">תיקון</b>תקלה באתר, צילום ותיעוד</div>
+    <div><b style="color:var(--muted)">שונות</b>הובלה, איסוף ציוד מחנות…</div>
+  </div>
+  <div class="two">
+    <figure><img src="guide/2-new.jpg" alt="קבלת משימה" loading="lazy"><figcaption>בחירת סוג המשימה</figcaption></figure>
+    <figure><img src="guide/3-measure-form.jpg" alt="טופס מדידה" loading="lazy"><figcaption>ממלאים מיקום, איש קשר ומה צריך</figcaption></figure>
+  </div>
+  <div class="tip">💡 <b>קיבלת כתובת בוואטסאפ?</b> מעתיקים את ההודעה ומדביקים בשדה הראשון. הכתובת, העיר, השם והטלפון יתמלאו לבד.</div>
+  <p>אפשר גם לקבוע כבר תאריך, שעה ומי יוצא. המשימה תיכנס ליומן.</p>
+</section>
+
+<section id="measure">
+  <h2><span class="n">3</span>מדידה</h2>
+  <p>כל מדידה עוברת שלבים, ורואים אותם בפס למעלה:</p>
+  <div class="flow"><span>למדוד</span><i>←</i><span>נמדד</span><i>←</i><span>בהכנה במפעל</span><i>←</i><span>מוכן להתקנה</span><i>←</i><span>עבר להתקנה</span></div>
+  <ol>
+    <li>בכרטיס המשימה יש כפתורים: <b>ניווט ב-Waze</b>, <b>התקשר</b> ו-<b>וואטסאפ</b> ללקוח.</li>
+    <li>באתר מסמנים <b>מה צריך למדוד</b>, ומצלמים או מצרפים <b>סקיצה</b> ביד.</li>
+    <li>לוחצים <b class="btn">סיימתי למדוד ✓</b>.</li>
+    <li><b class="btn">שלח למפעל ←</b> מכין הודעת וואטסאפ מסודרת עם המיקום, מה צריך, הגימור ותאריך מוכן.</li>
+    <li>כשהמפעל מודיע: <b class="btn">המפעל הודיע: מוכן ✓</b> ואז <b class="btn">פתח משימת התקנה ←</b>.</li>
+  </ol>
+  <figure><img src="guide/4-measure.jpg" alt="משימת מדידה" loading="lazy"><figcaption>משימת מדידה</figcaption></figure>
+  <div class="tip">💡 אם המפעל מאחר, האפליקציה מזכירה לך ב"דורש טיפול".</div>
+</section>
+
+<section id="install">
+  <h2><span class="n">4</span>התקנה</h2>
+  <ul>
+    <li><b>תיאום ושיבוץ:</b> באיזה יום ומי מהצוות. אפשר להוסיף כמה ימים.</li>
+    <li><b>חומרים וציוד:</b> רשימה לסמן ✓ לפני היציאה (מקדחה, ברגים כימיים, ריתוך…).</li>
+    <li><b>צילום התקנה.</b></li>
+    <li>בסוף: <b class="btn">סיימתי – הותקן ✓</b>. אפשר להחתים את הלקוח באצבע על המסך.</li>
+    <li>אחרי שהוצאת חשבון: <b class="btn">הוצאתי חשבון – סגור ✓</b>.</li>
+  </ul>
+  <figure><img src="guide/5-install.jpg" alt="משימת התקנה" loading="lazy"><figcaption>ימי ההתקנה ורשימת החומרים</figcaption></figure>
+</section>
+
+<section id="repair">
+  <h2><span class="n">5</span>תיקון ושונות</h2>
+  <p><b>תיקון:</b> כותבים מה התקלה ומצלמים. אחרי התיקון מצלמים שוב ולוחצים <b class="btn">סמן תוקן ✓</b>.</p>
+  <p><b>שונות:</b> כל משימה אחרת, כמו איסוף מחנות או הובלה. כותבים מה צריך לעשות, ובסוף <b class="btn">סמן בוצע ✓</b>.</p>
+</section>
+
+<section id="day">
+  <h2><span class="n">6</span>יומן ונוכחות</h2>
+  <p>בלשונית <b>יומן ונוכחות</b> רואים את תוכנית העבודה של כל יום. החצים למעלה עוברים בין ימים.</p>
+  <ul>
+    <li><b class="btn">+ לשבץ</b>: מוסיפים עבודה ליום ובוחרים מי מהעובדים.</li>
+    <li><b>שלח לצוות</b> שולח את תוכנית היום בוואטסאפ, ו-<b>הודע ללקוח</b> מודיע ללקוח מתי מגיעים.</li>
+    <li>כשמגיעים לאתר לוחצים <b class="btn">📍 הגענו לאתר</b>, ובסוף <b class="btn">📍 יצאנו</b>. נרשמת השעה והמיקום לכל הצוות.</li>
+  </ul>
+  <div class="two">
+    <figure><img src="guide/6-day.jpg" alt="תוכנית היום" loading="lazy"><figcaption>תוכנית היום</figcaption></figure>
+    <figure><img src="guide/7-att.jpg" alt="נוכחות" loading="lazy"><figcaption>נוכחות היום</figcaption></figure>
+  </div>
+  <h3>נוכחות – בלי שהעובדים צריכים לעשות כלום</h3>
+  <ul>
+    <li>מי ששובץ נרשם אוטומטית כ"עבד".</li>
+    <li>משנים רק מה שחריג: לוחצים על העובד ← <b>מחלה / חופש / לא הגיע</b>, או שעות אחרות.</li>
+    <li>בסוף היום: <b class="btn">אשר נוכחות להיום ✓</b>.</li>
+  </ul>
+</section>
+
+<section id="team">
+  <h2><span class="n">7</span>צוות ושכר</h2>
+  <ul>
+    <li>לכל עובד: ימי עבודה, שעות, שעות נוספות, היעדרויות ו<b>שכר משוער</b> לחודש.</li>
+    <li>לחיצה על עובד מציגה את כל הימים שלו בחודש.</li>
+    <li><b class="btn">העתק לאקסל</b> או <b class="btn">הורד קובץ</b> לרואה החשבון.</li>
+  </ul>
+  <figure><img src="guide/8-team.jpg" alt="צוות ושכר" loading="lazy"><figcaption>סיכום החודש</figcaption></figure>
+</section>
+
+<section id="settings">
+  <h2><span class="n">8</span>הגדרות – מתאימים לעצמך</h2>
+  <p>בתחתית <b>צוות ושכר</b> נמצאים:</p>
+  <ul>
+    <li>השם שלך ושעות העבודה הרגילות.</li>
+    <li><b>רשימות לבחירה</b>, שאפשר להוסיף להן, לשנות ולהסיר:
+      <ul>
+        <li>מה מודדים</li>
+        <li>סוגי מקום</li>
+        <li>חומרים וציוד</li>
+        <li>סוגי עבודה ביומן</li>
+        <li>גימור</li>
+        <li>תפקידים</li>
+      </ul>
+    </li>
+    <li><b class="btn">העתק את הקישור</b>: כדי לפתוח גם במחשב או בטלפון חדש.</li>
+    <li><b class="btn">גיבוי לקובץ</b>: שומר עותק של כל הנתונים.</li>
+  </ul>
+</section>
+
+<section id="tips">
+  <h2><span class="n">9</span>טיפים</h2>
+  <ul>
+    <li><b>אין קליטה באתר?</b> ממשיכים לעבוד כרגיל. הכל נשמר בטלפון ועולה לענן כשהקליטה חוזרת.</li>
+    <li><b>הכל שמור בענן.</b> טלפון חדש או מחשב? פותחים את אותו קישור, והכל שם.</li>
+    <li>טעית בשלב? בתחתית המשימה יש <b>החזר לשלב הקודם</b>.</li>
+  </ul>
+  <div class="warn">🔒 <b>לא להעביר את הקישור האישי לאחרים.</b> מי שיש לו את הקישור רואה את כל הנתונים, כולל שכר העובדים.</div>
+</section>
+
+<p class="note">התמונות במדריך הן דוגמה עם נתונים לא אמיתיים.</p>
+</main>
+</body>
+</html>

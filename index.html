@@ -22,6 +22,7 @@ input,select,textarea{font:inherit;color:inherit}
 .top{position:sticky;top:0;z-index:20;background:var(--steel);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
 .top .logo{height:36px;width:auto;display:block}
 .top .ttl{font-weight:700;font-size:15px;opacity:.9}
+.help{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);color:#fff;text-decoration:none;font-weight:800;font-size:16px;display:inline-flex;align-items:center;justify-content:center;margin-inline-start:10px}
 .proto{white-space:nowrap;background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px}
 main{max-width:1100px;margin:0 auto;padding:14px}
 h1{font-size:20px;margin:4px 0 12px}
@@ -190,6 +191,7 @@ h2.row{display:flex}
   <span class="proto" id="net" style="display:none">אין קליטה – נשמר בטלפון</span>
   <span class="grow"></span>
   <span class="ttl" id="ttl"></span>
+  <a class="help" href="guide.html" target="_blank" rel="noopener" aria-label="מדריך לאפליקציה">?</a>
 </header>
 <main id="view"></main>
 <nav class="tabs" id="tabs"></nav>
