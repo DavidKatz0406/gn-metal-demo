@@ -547,8 +547,23 @@ function newTask(){
   const b=dlg(`<h2 style="margin-top:0">קבלת משימה</h2><div class="typegrid">${Object.entries(TT).map(([k,t])=>`<button class="tbtn" data-nt="${k}" style="--c:${t.c}">${tico(k)}<b>${t.n}</b><span>${t.hint}</span></button>`).join('')}</div><button class="btn block" id="c" style="margin-top:12px">ביטול</button>`);
   b.querySelectorAll('[data-nt]').forEach(x=>x.onclick=()=>taskDlg(null,x.dataset.nt));b.querySelector('#c').onclick=closeDlg;
 }
-function parsePaste(t){
-  const ph=t.match(/0\d{1,2}[-\s]?\d{3}[-\s]?\d{4}/),city=CITIES.find(c=>t.includes(c))||'';
+const PHONE_RE=/(?:\+?972[-\s]?|0)\d{1,2}[-\s]?\d{3}[-\s]?\d{4}/;
+function fmtPhone(p){let d=String(p||'').replace(/\D/g,'');if(d.startsWith('972'))d='0'+d.slice(3);if(/^05\d{8}$/.test(d))return d.slice(0,3)+'-'+d.slice(3);if(/^0[2-9]\d{7}$/.test(d))return d.slice(0,2)+'-'+d.slice(2);return p}
+const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const hasCP=()=>'contacts' in navigator&&'ContactsManager' in window;
+function contactHelp(){
+  const msg='הכי פשוט: באנשי הקשר לוחצים לחיצה ארוכה על המספר ← "העתק", חוזרים לכאן ולוחצים "📋 הדבק מספר".'+(IOS?'\n\nאפשרות נוספת (פעם אחת): הגדרות ← אפליקציות ← Safari ← מתקדם ← Feature Flags ← להדליק Contact Picker API. אחרי זה הכפתור 📇 יפתח את אנשי הקשר. באייפון זה עובד לפעמים רק בתוך Safari, ולא מהאייקון במסך הבית.':'');
+  ask(msg,{ok:'הבנתי'});const m=$('#ask .msg');if(m){m.style.whiteSpace='pre-line';m.style.textAlign='right'}const c=$('#askC');if(c)c.style.display='none'}
+async function pickContact(){
+  const props=await navigator.contacts.getProperties().catch(()=>['name','tel']);
+  const cs=await navigator.contacts.select(['name','tel','address'].filter(p=>props.includes(p)),{multiple:false});
+  const c=cs&&cs[0];if(!c)return null;
+  let tel=(c.tel||[]).map(fmtPhone).filter((x,i,a)=>x&&a.indexOf(x)===i);
+  if(tel.length>1){const t=await ask('איזה מספר?',{input:true,options:tel,def:tel.find(x=>x.startsWith('05'))||tel[0]});if(t===null)return null;tel=[t]}
+  const ad=(c.address||[])[0];
+  return{name:(c.name||[])[0]||'',phone:tel[0]||'',addr:ad?(ad.addressLine||[]).join(' ').trim():'',city:ad&&ad.city||''}}
+function parsePaste(t){t=String(t).replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u200e\u200f\u202a-\u202e]/g,'');
+  const ph=t.match(PHONE_RE),city=CITIES.find(c=>t.includes(c))||'';
   let addr='',name='';const rest=[],segs=[];
   const isName=x=>x.length<=22&&!/\d/.test(x)&&!/מעקה|מאחז|מדרג|מרפס|גדר|שער|קומ|צריך|רוצ|מבקש|תקלה|שבור|לאסוף|להוביל/.test(x);
   t.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean).forEach(s=>{const hasPh=ph&&s.includes(ph[0]);let x=s;if(ph)x=x.replace(ph[0],'');if(city)x=x.replace(city,'');
@@ -556,7 +571,7 @@ function parsePaste(t){
     if(!x||/^(תודה|תודה רבה)[!.]*$/.test(x))return;segs.push({x,hasPh})});
   const pn=segs.find(o=>o.hasPh&&isName(o.x));if(pn)name=pn.x;
   segs.forEach(({x})=>{if(x===name)return;if(!addr&&/\d/.test(x))addr=x;else if(!name&&isName(x))name=x;else rest.push(x)});
-  return{addr,city,name,phone:ph?ph[0]:'',notes:rest.join(', ')};
+  return{addr,city,name,phone:ph?fmtPhone(ph[0]):'',notes:rest.join(', ')};
 }
 function taskDlg(j,type){
   const isNew=!j;type=j?j.type:type;const T=TT[type];
@@ -570,6 +585,7 @@ function taskDlg(j,type){
     <div class="field"><label>מיקום${type==='misc'?' (לא חובה)':' *'}</label><input id="fA" value="${esc(o.addr)}" placeholder="רחוב ומספר או שם הפרויקט"></div>
     <div class="grid2"><div class="field"><label>עיר</label><input id="fC" value="${esc(o.city)}"></div><div class="field"><label>${type==='misc'?'חנות / חברה':'חברה / לקוח'}</label><input id="fL" value="${esc(o.company)}"></div></div>
     <div class="grid2"><div class="field"><label>איש קשר</label><input id="fK" value="${esc(o.contact)}"></div><div class="field"><label>טלפון</label><input id="fP" type="tel" inputmode="tel" dir="ltr" value="${esc(o.phone)}"></div></div>
+    <div class="row" style="margin:-4px 0 12px"><button class="btn sm grow" id="pickC" type="button">📇 מאנשי הקשר</button><button class="btn sm grow" id="pasteC" type="button">📋 הדבק מספר</button></div>
     ${type==='measure'?`<div class="field" style="margin-bottom:4px"><label>סוג המקום</label></div><div class="chipset" id="fT">${PLACES.map(x=>`<button class="chip ${place===x?'on':''}" data-k="${x}">${x}</button>`).join('')}</div>`:''}
     ${type==='measure'||type==='install'?`<div class="field" style="margin-bottom:4px"><label>${type==='measure'?'מה צריך למדוד':'מה מתקינים'}</label></div><div class="chipset" id="fW">${Object.entries(TYPES).map(([k,t])=>`<button class="chip ${what.includes(k)?'on':''}" data-k="${k}">${t.n}</button>`).join('')}</div>`:''}
     ${type!=='misc'?`<div class="field"><label>${descF[1]}</label><textarea id="fD" rows="${type==='repair'?3:2}" placeholder="${type==='repair'?'מה קרה, איפה בדיוק, כמה דחוף':''}">${esc(o[descF[2]]||'')}</textarea></div>`:''}
@@ -580,6 +596,15 @@ function taskDlg(j,type){
   if(v('#fT'))v('#fT').onclick=e=>{const x=e.target.closest('[data-k]');if(!x)return;place=place===x.dataset.k?'':x.dataset.k;b.querySelectorAll('#fT .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===place))};
   if(v('#fW'))v('#fW').onclick=e=>{const x=e.target.closest('[data-k]');if(!x)return;const k=x.dataset.k,i=what.indexOf(k);if(i<0)what.push(k);else what.splice(i,1);x.classList.toggle('on',i<0)};
   if(v('#fM'))v('#fM').onchange=()=>{const m=job(v('#fM').value);if(!m)return;what.length=0;what.push(...(m.what||[]));b.querySelectorAll('#fW .chip').forEach(c=>c.classList.toggle('on',what.includes(c.dataset.k)));v('#fA').value=m.addr;v('#fC').value=m.city;v('#fL').value=m.company;v('#fK').value=m.contact;v('#fP').value=m.phone;v('#fD').value=m.desc||''};
+  v('#pickC').onclick=async()=>{if(!hasCP())return contactHelp();
+    try{const c=await pickContact();if(!c)return;if(c.name)v('#fK').value=c.name;if(c.phone)v('#fP').value=c.phone;
+      if(c.addr&&!v('#fA').value.trim()){v('#fA').value=c.addr;if(c.city&&!v('#fC').value.trim())v('#fC').value=c.city}
+      toast(c.phone?'איש הקשר נוסף':'לאיש הקשר הזה אין מספר טלפון')}catch(e){console.warn(e);contactHelp()}};
+  v('#pasteC').onclick=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}
+    if(!t||!t.trim())return contactHelp();
+    t=t.replace(/[\u2010-\u2015\u2212]/g,'-').replace(/[\u200e\u200f\u202a-\u202e]/g,'');
+    const m=t.match(PHONE_RE);if(!m)return toast('בהעתקה אין מספר טלפון');
+    v('#fP').value=fmtPhone(m[0]);const p=parsePaste(t);if(p.name&&!v('#fK').value.trim())v('#fK').value=p.name;toast('המספר הודבק')};
   if(v('#paste'))v('#paste').oninput=()=>{const p=parsePaste(v('#paste').value);v('#fA').value=p.addr;v('#fC').value=p.city;v('#fK').value=p.name;v('#fP').value=p.phone;if(p.notes)v('#fD').value=p.notes};
   v('#c').onclick=closeDlg;
   v('#ok').onclick=()=>{
