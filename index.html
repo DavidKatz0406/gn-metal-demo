@@ -22,6 +22,8 @@ input,select,textarea{font:inherit;color:inherit}
 .top{position:sticky;top:0;z-index:20;background:var(--steel);color:#fff;display:flex;align-items:center;gap:10px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
 .top .logo{height:36px;width:auto;display:block}
 .top .ttl{font-weight:700;font-size:15px;opacity:.9}
+.updbar{position:fixed;top:calc(8px + env(safe-area-inset-top));left:10px;right:10px;z-index:9999;background:#1B1F24;color:#fff;border:2px solid var(--accent);border-radius:14px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);font-weight:700;font-size:15px}
+.updbar .grow{line-height:1.3}.updbar .btn{flex:none}.updbar .x{background:none;border:0;color:#fff;opacity:.7;font-size:20px;padding:4px 6px;flex:none}
 .help{flex:none;width:30px;height:30px;border-radius:50%;border:1.5px solid rgba(255,255,255,.55);color:#fff;text-decoration:none;font-weight:800;font-size:16px;display:inline-flex;align-items:center;justify-content:center;margin-inline-start:10px}
 .proto{white-space:nowrap;background:var(--accent);color:#fff;font-size:11px;font-weight:700;border-radius:6px;padding:2px 6px}
 main{max-width:1100px;margin:0 auto;padding:14px}
@@ -305,6 +307,20 @@ function signDlg(title,sub,cb,nameDefault=''){
 }
 /* ===================== v4: tasks by type (per the metalworker's sketch) ===================== */
 const KEY='gn-live';
+/* ---------- version check: shows "new version" banner ---------- */
+const APP_VER='2026-12-14c';
+let updSkip='';
+async function checkUpdate(){if(document.hidden||$('#upd'))return;try{
+  const r=await fetch(location.pathname+'?vc='+Date.now(),{cache:'no-store'});if(!r.ok)return;
+  const m=(await r.text()).match(/const APP_VER='(\d{4}-[^']+)'/);if(!m||m[1]===APP_VER||m[1]===updSkip)return;
+  const b=document.createElement('div');b.id='upd';b.className='updbar';
+  b.innerHTML='<span class="grow">🔄 יש גרסה חדשה של האפליקציה</span><button class="btn pri sm" id="updGo">עדכן עכשיו</button><button class="x" id="updX" aria-label="אחר כך">✕</button>';
+  document.body.appendChild(b);
+  b.querySelector('#updGo').onclick=()=>{try{if(typeof flush==='function')flush()}catch(e){}b.querySelector('#updGo').textContent='מעדכן…';setTimeout(()=>location.replace(location.pathname+'?u='+Date.now()+location.hash),500)};
+  b.querySelector('#updX').onclick=()=>{updSkip=m[1];b.remove()};
+}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(checkUpdate,1500)});
+setInterval(checkUpdate,10*60*1000);setTimeout(checkUpdate,20000);
 const TYPES0={
   railing:{n:'מעקה',svg:'<path d="M3 6h18M3 20h18M4 6v14M20 6v14M8 6v14M12 6v14M16 6v14"/>'},
   handrail:{n:'מאחז יד',svg:'<path d="M3 3v18"/><path d="M3 8h13a4 4 0 0 1 4 4"/><path d="M7 8v3M13 8v3"/><path d="M5 21l5-4h4l5-4"/>'},
