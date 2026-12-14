@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>G.N. Metal — ניהול עבודה למנהל העבודה</title>
-<meta name="claude:search" content="Demo app for a metalwork foreman who installs railings and handrails: a personal job list from address to measurement, factory preparation, installation and billing, with reminders; a daily plan where assigning crew fills in attendance automatically; and monthly hours and pay per worker. Hebrew, mobile first, like a field service job tracker and crew time sheet.">
+<title>G.N. Metal — משימות ונוכחות</title>
+<meta name="claude:search" content="Demo app for a metalwork foreman: tasks by type (measurement, installation, repair, misc) with type-specific forms, sketches and photos; a daily calendar where assigning crew fills attendance and a crew photo at the site records arrival and leaving time with location; and monthly hours and pay. Hebrew, mobile first, like a field service and crew time clock app.">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#1B1F24">
@@ -174,6 +174,15 @@ td.ell2{max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowra
 .chip.sm{min-height:28px;padding:3px 9px;font-size:12px}
 details.panel summary{cursor:pointer;min-height:28px}
 h2.row{display:flex}
+
+.typegrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tbtn{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;min-height:124px;text-align:center}
+.tbtn svg{width:36px;height:36px;color:var(--c)}.tbtn b{font-size:18px}.tbtn span{font-size:12px;color:var(--muted)}
+.tbtn:active,.tbtn:hover{border-color:var(--c)}
+.phchip{display:inline-flex;align-items:center;gap:6px;border:1px solid #bfe0cc;background:var(--ok-wash);border-radius:10px;padding:3px 10px 3px 3px;min-height:42px;font-weight:700;font-size:13px;color:var(--ok)}
+.phchip img{width:36px;height:36px;object-fit:cover;border-radius:7px}
+.card .ico{align-self:flex-start}
+.check label{cursor:pointer}
 </style>
 </head>
 <body>
@@ -235,20 +244,17 @@ function showDoc(html){
   v.classList.add('on');v.querySelector('#docC').onclick=()=>v.classList.remove('on');
   const pb=v.querySelector('#docP');if(pb)pb.onclick=()=>{try{print()}catch(e){}};
 }
-const TYPES={
-  railing:{n:'מעקה',svg:'<path d="M3 6h18M3 20h18M4 6v14M20 6v14M8 6v14M12 6v14M16 6v14"/>'},
-  handrail:{n:'מאחז יד',svg:'<path d="M3 3v18"/><path d="M3 8h13a4 4 0 0 1 4 4"/><path d="M7 8v3M13 8v3"/><path d="M5 21l5-4h4l5-4"/>'},
-};
 const ico=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TYPES[t].svg}</svg>`;
 const LOCS=['מרפסת סלון','מרפסת שינה','מרפסת שירות','חדר מדרגות','לובי','מסדרון','גג','רמפה'];
 const PROF={post:{n:'עמוד 40×40×2',kg:2.38},rail:{n:'מאחז יד למעקה 50×30×2',kg:2.38},bot:{n:'פס תחתון 40×20×2',kg:1.75},rod:{n:'מוט עגול Ø12',kg:.888},
   'צינור Ø42.4×2':{n:'צינור Ø42.4×2',kg:1.99},'צינור Ø48.3×2':{n:'צינור Ø48.3×2',kg:2.28},'פלטה 50×10':{n:'פלטה 50×10',kg:3.93}};
 const locStr=(i,p)=>[p&&p.bld&&('בניין '+p.bld),(i.floor!==''&&i.floor!=null)?('קומה '+i.floor):'',i.apt&&('דירה '+i.apt),i.loc].filter(Boolean).join(' · ');
-function dims(i){const m=i.m||{};if(i.type==='railing')return`${m.L||'?'}×${m.H||'?'}`;return`${m.L||'?'} ס״מ`}
+function dims(i){const m=i.m||{};if(i.type==='railing')return`${m.L||'?'}×${m.H||'?'}`;if(i.type==='handrail')return`${m.L||'?'} ס״מ`;return`${m.L||'?'}×${m.H||'?'}${+m.qty>1?' ×'+m.qty:''}`}
 function descOf(i){const m=i.m||{};
   if(i.type==='railing')return`מעקה ${m.L||'?'}×${m.H||'?'}${+m.corners?` · ${m.corners} פינות`:''} · עיגון ${m.anchor||'?'}${m.infill&&m.infill!=='מוטות אנכיים'?' · '+m.infill:''}`;
-  return`מאחז יד ${m.L||'?'} ס״מ · ${m.segs||1} מקטעים · ${m.mount||'?'} · ${m.profile||''}`}
-function groupKey(i){const m=i.m||{};return i.type==='railing'?['R',m.L,m.H,+m.corners||0,m.anchor,m.infill].join('|'):['H',m.L,m.segs,m.mount,m.profile,m.ends].join('|')}
+  if(i.type==='handrail')return`מאחז יד ${m.L||'?'} ס״מ · ${m.segs||1} מקטעים · ${m.mount||'?'} · ${m.profile||''}`;
+  return`${TYPES[i.type].n}${m.name?' ('+m.name+')':''} ${m.L||'?'}×${m.H||'?'}${+m.qty>1?' ×'+m.qty:''}${m.mat?' · '+m.mat:''}`}
+function groupKey(i){const m=i.m||{};return i.type==='railing'?['R',m.L,m.H,+m.corners||0,m.anchor,m.infill].join('|'):i.type==='handrail'?['H',m.L,m.segs,m.mount,m.profile,m.ends].join('|'):['G',i.type,m.name,m.L,m.H,m.qty,m.mat].join('|')}
 function groupsOf(p){
   const g={};p.items.forEach(i=>{const k=groupKey(i);(g[k]=g[k]||{key:k,type:i.type,desc:descOf(i),items:[]}).items.push(i)});
   const arr=Object.values(g).sort((a,b)=>b.items.length-a.items.length||a.key.localeCompare(b.key));
@@ -258,7 +264,7 @@ function letterMap(p){const m={};groupsOf(p).forEach(g=>g.items.forEach(i=>m[i.n
 function checks(p){
   const out=[];
   p.items.forEach(i=>{const m=i.m||{};
-    if(!m.L)out.push({n:i.n,lvl:'crit',msg:'חסר אורך'});
+    if(!m.L&&!m.H)out.push({n:i.n,lvl:'crit',msg:'חסרה מידה'});else if(!m.L&&(i.type==='railing'||i.type==='handrail'))out.push({n:i.n,lvl:'crit',msg:'חסר אורך'});
     if(i.type==='railing'&&!m.H)out.push({n:i.n,lvl:'crit',msg:'חסר גובה'});
     if(i.type==='railing'&&m.H&&+m.H<105)out.push({n:i.n,lvl:'crit',msg:`גובה ${m.H} – מתחת ל-105 ס״מ הנדרשים`});
     if(i.type==='handrail'&&m.H&&(+m.H<85||+m.H>95))out.push({n:i.n,lvl:'warn',msg:`גובה מאחז ${m.H} – מחוץ לטווח 85–95`});
@@ -278,6 +284,7 @@ function partsOf(i){
     const r={pieces:{post:Array(posts).fill(H-5),rail:splitLen(L+10),bot:splitLen(L)},plates:posts,brackets:0};
     if(!m.infill||m.infill==='מוטות אנכיים')r.pieces.rod=Array(Math.max(0,Math.ceil(L/11.2)-posts)).fill(H-20);
     return r}
+  if(i.type!=='handrail')return null;
   const segs=Math.max(1,+m.segs||1),per=L/segs,pieces=[];
   for(let k=0;k<segs;k++)pieces.push(...splitLen(per+(m.ends==='קצה מוחזר לקיר'?20:0)));
   return{pieces:{[m.profile||'צינור Ø42.4×2']:pieces},plates:0,brackets:m.mount==='על מעקה'?0:segs*(Math.ceil(per/100)+1),bends:segs-1};
@@ -311,47 +318,6 @@ function itemRow(i,p,lm){
 function byFloorHTML(p,lm,rowFn){
   const fl={};p.items.forEach(i=>(fl[i.floor]=fl[i.floor]||[]).push(i));
   return Object.keys(fl).sort((a,b)=>a-b).map(f=>`<div class="grp">${f===''?'פריטים':'קומה '+f}</div><div class="list">${fl[f].map(i=>rowFn(i,p,lm)).join('')}</div>`).join('');
-}
-function itemDlg(p,n){
-  const isNew=n==null,prev=p.items[p.items.length-1];
-  const it=isNew?{n:(Math.max(0,...p.items.map(i=>i.n))+1),floor:prev?prev.floor:'',apt:'',loc:prev?prev.loc:'מרפסת סלון',type:prev?prev.type:'railing',m:prev?{...prev.m,L:'',notes:''}:{H:105,anchor:'רצפה',corners:0,infill:'מוטות אנכיים'},photos:[],fab:{cut:false,weld:false,coat:false},load:null,inst:null,issues:[]}:JSON.parse(JSON.stringify(p.items.find(i=>i.n===n)));
-  const draw=()=>{
-    const m=it.m,f=(k,l,ph='')=>`<div class="field"><label>${l}</label><input data-m="${k}" type="number" inputmode="decimal" value="${esc(m[k]??'')}" placeholder="${ph}"></div>`;
-    const s=(k,l,o)=>`<div class="field"><label>${l}</label><select data-m="${k}">${o.map(x=>`<option ${m[k]===x?'selected':''}>${x}</option>`).join('')}</select></div>`;
-    const b=dlg(`<h2 style="margin:0 0 10px">${isNew?'מדידה חדשה':'פריט '+it.n} <span class="muted small">· ${esc(p.addr)}</span></h2>
-      <div class="seg wide" id="tp" style="margin-bottom:12px">${Object.entries(TYPES).map(([k,t])=>`<button data-t="${k}" class="${it.type===k?'on':''}">${t.n}</button>`).join('')}</div>
-      <div class="grid3"><div class="field"><label>קומה</label><input id="iF" type="number" inputmode="numeric" value="${esc(it.floor)}"></div>
-        <div class="field"><label>דירה</label><input id="iA" value="${esc(it.apt)}"></div>
-        <div class="field"><label>מיקום</label><input id="iL" value="${esc(it.loc)}"></div></div>
-      <div class="chipset">${LOCS.map(l=>`<button class="chip ${it.loc===l?'on':''}" data-loc="${l}">${l}</button>`).join('')}</div>
-      <div class="grid2">${it.type==='railing'
-        ?f('L','אורך כולל (ס״מ)')+f('H','גובה (ס״מ)','105')+s('anchor','עיגון',['רצפה','קיר','צד הרצפה'])+f('corners','מספר פינות','0')+s('infill','מילוי',['מוטות אנכיים','זכוכית','פח מחורר'])
-        :f('L','אורך כולל (ס״מ)')+f('segs','מקטעים / גרמים','2')+s('mount','התקנה',['קיר','על מעקה','עמודונים ברצפה'])+s('profile','פרופיל',['צינור Ø42.4×2','צינור Ø48.3×2','פלטה 50×10'])+s('ends','סיום קצה',['קצה מוחזר לקיר','פקק','סיום מעוגל'])+f('H','גובה מעל אף המדרגה','90')}</div>
-      <div class="field"><label>הערות</label><textarea data-m="notes" rows="2" placeholder="אבן לא גמורה, צנרת בקיר…">${esc(m.notes||'')}</textarea></div>
-      <div class="photos" style="margin-bottom:12px">${it.photos.map((ph,k)=>`<img src="${ph}" data-ph="${k}">`).join('')}
-        <button class="addph" id="cam">📷<br>צלם וסמן מידות</button><button class="addph" id="sk">✏️<br>סקיצה</button></div>
-      <div id="live" class="small" style="margin-bottom:10px"></div>
-      <div class="row">${isNew?'':'<button class="btn crit" id="del">מחק</button>'}<button class="btn" id="c">ביטול</button><span class="grow"></span>
-        ${isNew?'<button class="btn" id="saveNext">שמור והבא</button>':''}<button class="btn pri" id="save">שמור</button></div>`);
-    const sync=()=>{it.floor=b.querySelector('#iF').value;it.apt=b.querySelector('#iA').value.trim();it.loc=b.querySelector('#iL').value.trim();b.querySelectorAll('[data-m]').forEach(x=>{it.m[x.dataset.m]=x.value})};
-    const live=()=>{sync();const kg=kgOf(it),warn=[];if(it.type==='railing'&&it.m.H&&+it.m.H<105)warn.push('גובה מתחת ל-105');
-      b.querySelector('#live').innerHTML=(kg?`<span class="badge">≈ ${kg.toFixed(1)} ק״ג</span> `:'')+warn.map(w=>`<span class="badge crit">${w}</span>`).join(' ');
-      b.querySelector('[data-m="H"]')?.classList.toggle('bad',warn.length>0)};
-    b.oninput=live;live();
-    b.querySelector('#tp').onclick=e=>{const x=e.target.closest('button');if(!x)return;sync();it.type=x.dataset.t;it.m=it.type==='railing'?{L:it.m.L,H:105,anchor:'רצפה',corners:0,infill:'מוטות אנכיים',notes:it.m.notes}:{L:it.m.L,segs:2,mount:'קיר',profile:'צינור Ø42.4×2',ends:'קצה מוחזר לקיר',H:90,notes:it.m.notes};if(it.type==='handrail'&&!/מדרגות|מסדרון|רמפה/.test(it.loc))it.loc='חדר מדרגות';draw()};
-    b.querySelectorAll('[data-loc]').forEach(x=>x.onclick=()=>{sync();it.loc=x.dataset.loc;draw()});
-    b.querySelector('#cam').onclick=()=>{sync();pickImage(f=>openEditor(f,url=>{it.photos.push(url);draw()}))};
-    b.querySelector('#sk').onclick=()=>{sync();openEditor(null,url=>{it.photos.push(url);draw()})};
-    b.querySelectorAll('[data-ph]').forEach(x=>x.onclick=async()=>{if(await ask('למחוק את התמונה?',{ok:'מחק',danger:true})){sync();it.photos.splice(+x.dataset.ph,1);draw()}});
-    b.querySelector('#c').onclick=closeDlg;
-    const commit=()=>{sync();if(!+it.m.L){toast('חסר אורך');b.querySelector('[data-m="L"]').focus();return false}
-      it.floor=it.floor===''?'':+it.floor;const k=p.items.findIndex(i=>i.n===it.n);if(k>=0)p.items[k]=it;else p.items.push(it);save();return true};
-    b.querySelector('#save').onclick=()=>{if(!commit())return;closeDlg();rePlan();toast(`פריט ${it.n} נשמר`)};
-    b.querySelector('#saveNext')&&(b.querySelector('#saveNext').onclick=()=>{if(!commit())return;rePlan();toast(`פריט ${it.n} נשמר`);itemDlg(p,null)});
-    b.querySelector('#del')&&(b.querySelector('#del').onclick=async()=>{if(!await ask('למחוק את הפריט?',{ok:'מחק',danger:true}))return;p.items=p.items.filter(i=>i.n!==it.n);save();closeDlg();rePlan()});
-    if(isNew)setTimeout(()=>b.querySelector('[data-m="L"]')?.focus(),60);
-  };
-  draw();
 }
 /* ===================== images & signatures ===================== */
 function pickImage(cb,capture='environment'){const f=$('#fileIn');f.setAttribute('capture',capture);f.onchange=e=>{const x=e.target.files[0];e.target.value='';if(x)cb(x)};f.click()}
@@ -408,18 +374,28 @@ function signDlg(title,sub,cb,nameDefault=''){
   b.querySelector('#sgClr').onclick=pad.clear;b.querySelector('#c').onclick=closeDlg;
   b.querySelector('#ok').onclick=()=>{const n=b.querySelector('#sgN').value.trim();if(!n)return toast('נא למלא שם');if(pad.empty())return toast('נא לחתום');const img=c.toDataURL('image/png');closeDlg();cb(n,img)};
 }
-/* ===================== v3: one foreman ===================== */
-const KEY='gn-demo-v3';
-const STAGES=[
-  {k:'measure',n:'מדידה',c:'#7a838e'},
-  {k:'measured',n:'נמדד',c:'#2C60D0'},
-  {k:'prep',n:'בהכנה',c:'#E2570B'},
-  {k:'ready',n:'מוכן להתקנה',c:'#9a6608'},
-  {k:'bill',n:'הותקן – לחיוב',c:'#2E8555'},
-  {k:'closed',n:'נסגר',c:'#5F6873'}];
-const stg=k=>STAGES.find(s=>s.k===k)||STAGES[0];
-const sIdx=k=>STAGES.findIndex(s=>s.k===k);
-const TASKS=['התקנה','מדידה','תיקון / השלמה','עבודה במפעל','אחר'];
+/* ===================== v4: tasks by type (per the metalworker's sketch) ===================== */
+const KEY='gn-demo-v4';
+const TYPES={
+  railing:{n:'מעקה',svg:'<path d="M3 6h18M3 20h18M4 6v14M20 6v14M8 6v14M12 6v14M16 6v14"/>'},
+  handrail:{n:'מאחז יד',svg:'<path d="M3 3v18"/><path d="M3 8h13a4 4 0 0 1 4 4"/><path d="M7 8v3M13 8v3"/><path d="M5 21l5-4h4l5-4"/>'},
+  ladder:{n:'סולם',svg:'<path d="M7 3v18M17 3v18M7 7h10M7 11h10M7 15h10M7 19h10"/>'},
+  pergola:{n:'פרגולה',svg:'<path d="M3 7h18M5 7v14M19 7v14M4 4l3 3M10 4l3 3M16 4l3 3"/>'},
+  trash:{n:'חדר אשפה',svg:'<rect x="4" y="5" width="16" height="16" rx="1"/><path d="M12 5v16M9 13h1M14 13h1"/>'},
+  canopy:{n:'גגון',svg:'<path d="M3 10l9-5 9 5"/><path d="M5 10v11M19 10v11"/>'},
+  grate:{n:'תעלה / מכסה',svg:'<rect x="3" y="8" width="18" height="8" rx="1"/><path d="M7 8v8M11 8v8M15 8v8"/>'},
+  other:{n:'אחר',svg:'<circle cx="12" cy="12" r="8"/><path d="M12 8v5M12 16h.01"/>'},
+};
+const TT={
+  measure:{n:'מדידה',c:'#2C60D0',hint:'מעקות, מאחזי יד, סולמות, פרגולות…',svg:'<path d="M3 17l14-14 4 4L7 21H3z"/><path d="M12 8l2 2M9 11l2 2M15 5l2 2"/>',st:[['open','למדוד'],['measured','נמדד'],['prep','בהכנה במפעל'],['ready','מוכן להתקנה'],['closed','עבר להתקנה']]},
+  install:{n:'התקנה',c:'#E2570B',hint:'מועד, צוות, חומרים וציוד',svg:'<path d="M3 7h11v9H3zM14 10h4l3 3v3h-7"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="18" r="2"/>',st:[['open','לביצוע'],['done','הותקן – לחיוב'],['closed','נסגר']]},
+  repair:{n:'תיקון',c:'#C93E30',hint:'תקלה באתר, צילום ותיעוד',svg:'<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>',st:[['open','פתוח'],['done','תוקן']]},
+  misc:{n:'שונות',c:'#5F6873',hint:'הובלה, איסוף ציוד מחנות…',svg:'<path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/>',st:[['open','פתוח'],['done','בוצע']]},
+};
+const tico=t=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${TT[t].svg}</svg>`;
+const PLACES=['בניין','דירה','בית פרטי','מרפסת','גג','חצר / גינה','מבנה ציבור','תעשייה'];
+const MATS=['מקדחה + מקדחי יהלום','ברגי עיגון כימיים','דיבלים פלדה','ריתוך נייד','גנרטור','דיסקים לחיתוך','צבע לתיקונים','סולם / פיגום','מנוף','סיליקון'];
+const SLOT_TASKS=['מדידה','התקנה','תיקון','שונות','עבודה במפעל'];
 const ABS=['מחלה','חופש','מילואים','לא הגיע','אין עבודה'];
 const ROLES=['מתקין','מסגר','רתך','עוזר','נהג'];
 const FINISH=['גלוון חם + צבע RAL 7016','גלוון חם + צבע RAL 9005','גלוון חם בלבד','צבע אלקטרוסטטי בלבד','נירוסטה'];
@@ -428,7 +404,6 @@ const SET0={wk:['07:00','16:00'],fri:['07:00','12:00'],brk:.5,price:{railing:650
 const fmtK=k=>fmtD(at(k,'12:00'));
 const addDays=(k,n)=>dkey(at(k,'12:00')+n*DAY);
 const TODAY=()=>dkey(Date.now());
-const ymOf=k=>k.slice(0,7);
 const monthName=ym=>new Date(ym+'-15T12:00').toLocaleDateString('he-IL',{month:'long',year:'numeric'});
 const fmtH=v=>String(Math.round(v*100)/100);
 const agoD=t=>Math.floor((Date.now()-t)/DAY);
@@ -438,9 +413,21 @@ function copyText(txt,label,msg='הועתק'){
   const fallback=()=>{const b=dlg(`<h2 style="margin-top:0">${esc(label)}</h2><div class="small muted" style="margin-bottom:8px">סמנו הכל והעתיקו.</div><textarea readonly style="width:100%;height:240px;font-size:13px" id="cpT">${esc(txt)}</textarea><button class="btn block" id="c" style="margin-top:10px">סגור</button>`);b.querySelector('#c').onclick=closeDlg;b.querySelector('#cpT').select()};
   try{navigator.clipboard.writeText(txt).then(()=>toast(msg),fallback)}catch(e){fallback()}
 }
+const stList=j=>TT[j.type].st;
+const stIdx=j=>Math.max(0,stList(j).findIndex(s=>s[0]===j.status));
+const stName=j=>stList(j)[stIdx(j)][1];
+const isDone=j=>j.status==='closed'||((j.type==='repair'||j.type==='misc')&&j.status==='done');
+const titleOf=j=>j.addr||(j.text||'').split('\n')[0].slice(0,42)||TT[j.type].n;
 
 /* ---------- demo data ---------- */
-function priceEst(j,set){set=set||DB.set;return meters(j.items,'railing')*set.price.railing+meters(j.items,'handrail')*set.price.handrail}
+function priceEst(j,set){set=set||DB.set;return meters(j.items||[],'railing')*set.price.railing+meters(j.items||[],'handrail')*set.price.handrail}
+function demoPhoto(n){try{const c=document.createElement('canvas');c.width=480;c.height=360;const x=c.getContext('2d');
+  const g=x.createLinearGradient(0,0,0,360);g.addColorStop(0,'#9fb7cc');g.addColorStop(1,'#e6e1d6');x.fillStyle=g;x.fillRect(0,0,480,360);
+  x.fillStyle='#b9b2a3';x.fillRect(30,60,180,250);x.fillRect(250,110,200,200);x.fillStyle='#7f8a95';for(let r=0;r<5;r++)for(let k=0;k<3;k++)x.fillRect(50+k*55,80+r*44,32,26);
+  x.fillStyle='#3a434c';x.fillRect(0,300,480,60);
+  [[140,'#E2570B'],[210,'#2C60D0'],[280,'#E2570B'],[350,'#2E8555']].slice(0,n).forEach(([px,col])=>{x.fillStyle='#d9b08c';x.beginPath();x.arc(px,222,15,0,7);x.fill();x.fillStyle=col;x.fillRect(px-21,240,42,64);x.fillStyle='#f5c400';x.beginPath();x.arc(px,212,16,Math.PI,0);x.fill()});
+  x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,0,480,34);x.fillStyle='#fff';x.font='bold 18px system-ui,Arial';x.textAlign='center';x.direction='rtl';x.fillText('צילום צוות באתר – דמו',240,23);
+  return c.toDataURL('image/jpeg',.6)}catch(e){return null}}
 function makeDemo(){
   const now=Date.now(),R=seedRand(11),today=dkey(now),k=n=>addDays(today,n);
   const workers=[['w1','חאלד','מתקין','hour',65],['w2','נאדר','מתקין','hour',65],['w3','עלי','מתקין','day',520],['w4','סאמר','מסגר','day',560],['w5','יוסי','עוזר','hour',45],['w6','ולדימיר','רתך','hour',72]]
@@ -450,42 +437,58 @@ function makeDemo(){
   const hand=(L,o={})=>({L,segs:2,mount:'קיר',profile:'צינור Ø42.4×2',ends:'קצה מוחזר לקיר',H:90,...o});
   const bld=(f1,f2)=>{const a=[];let n=1;for(let f=f1;f<=f2;f++){a.push(mk(n++,f,String((f-1)*2+1),'מרפסת סלון','railing',rail(420)));a.push(mk(n++,f,String((f-1)*2+2),'מרפסת שינה','railing',rail(310,105,{corners:1})));a.push(mk(n++,f,'','חדר מדרגות','handrail',hand(640)))}return a};
   let id=101;const jobs=[];
-  const J=o=>{const created=now-(o.ago||1)*DAY;delete o.ago;const j={id:id++,addr:'',city:'',client:'',contact:'',phone:'',kind:'קבלן',stage:'measure',created,items:[],notes:'',photos:[],finish:FINISH[0],hist:[{ts:created,t:'עבודה נפתחה'}],...o};jobs.push(j);return j};
+  const T=o=>{const created=now-(o.ago||1)*DAY;delete o.ago;const j={id:id++,type:'measure',status:'open',addr:'',city:'',company:'',contact:'',phone:'',created,items:[],notes:'',photos:[],hist:[{ts:created,t:'המשימה נפתחה'}],...o};jobs.push(j);return j};
   const H=(j,d,t)=>j.hist.push({ts:now-d*DAY,t});
-  const ab={client:'א.ב. בנייה',contact:'אלי – מנהל עבודה',phone:'054-5550102',city:'בת ים'};
-  const j1=J({addr:'הרצל 14',city:'רחובות',client:'משפחת לוי',contact:'דני לוי',phone:'052-5550101',kind:'פרטי',ago:2,measureAt:k(1),measureTime:'08:00',notes:'מעקה למרפסת ומאחז יד במדרגות פנימיות. כלב בחצר – להתקשר לפני'});
-  const j2=J({...ab,addr:'שד׳ בן גוריון 40',ago:3,measureAt:today,measureTime:'09:00',items:[mk(1,1,'1','מרפסת סלון','railing',rail(418)),mk(2,1,'2','מרפסת שינה','railing',rail(305,'',{corners:1})),mk(3,1,'','חדר מדרגות','handrail',hand(640))]});
-  let j=J({addr:'הגפן 8',city:'נס ציונה',client:'ועד הבית הגפן 8',contact:'רונית (ועד)',phone:'050-5550103',kind:'ועד בית',ago:9,stage:'measured',measuredAt:now-6*DAY,items:[0,1,2,3].map(f=>mk(f+1,f,'','חדר מדרגות','handrail',hand(520)))});H(j,6,'מדידה הסתיימה – 4 פריטים');
-  j=J({...ab,addr:'מגדלי הים A, קומות 7–9',ago:16,stage:'prep',measuredAt:now-14*DAY,sentAt:now-12*DAY,eta:k(3),items:bld(7,9)});H(j,14,'מדידה הסתיימה – 9 פריטים');H(j,12,'נשלח למפעל');
-  j=J({addr:'בית אבות נווה, הרואה 30',city:'רמת גן',client:'עמותת נווה',contact:'משה – אחזקה',phone:'03-5550105',ago:13,stage:'prep',measuredAt:now-11*DAY,sentAt:now-10*DAY,eta:k(-1),items:[mk(1,0,'','מסדרון מזרחי','handrail',hand(1180,{segs:3})),mk(2,0,'','מסדרון מערבי','handrail',hand(960)),mk(3,1,'','מסדרון מזרחי','handrail',hand(1180,{segs:3})),mk(4,1,'','מסדרון מערבי','handrail',hand(960)),mk(5,0,'','רמפת כניסה','railing',rail(540,105,{infill:'פח מחורר'}))]});H(j,11,'מדידה הסתיימה – 5 פריטים');H(j,10,'נשלח למפעל');
-  j=J({addr:'ויצמן 22',city:'כפר סבא',client:'משפחת כהן',contact:'מיכל כהן',phone:'052-5550106',kind:'פרטי',ago:20,stage:'ready',measuredAt:now-18*DAY,sentAt:now-17*DAY,readyAt:now-4*DAY,finish:FINISH[1],items:[mk(1,'','','מרפסת סלון','railing',rail(380,105,{infill:'זכוכית'})),mk(2,'','','מרפסת שינה','railing',rail(240,105,{infill:'זכוכית'}))]});H(j,17,'נשלח למפעל');H(j,4,'המפעל הודיע: מוכן');
-  const j7=J({...ab,addr:'מגדלי הים A, קומות 4–6',ago:30,stage:'ready',measuredAt:now-27*DAY,sentAt:now-26*DAY,readyAt:now-6*DAY,items:bld(4,6)});
-  j7.items.forEach((i,x)=>{if(x<5)i.inst=now-(x<3?2:1)*DAY});H(j7,26,'נשלח למפעל');H(j7,6,'המפעל הודיע: מוכן');
-  const j8=J({addr:'פארק הדרים, בניין 1',city:'נתניה',client:'שחר יזמות',contact:'רמי – מנהל עבודה',phone:'054-5550108',ago:45,stage:'bill',measuredAt:now-42*DAY,sentAt:now-41*DAY,readyAt:now-26*DAY,installedAt:now-3*DAY});
-  for(let f=1,n=1;f<=4;f++){const t=now-3*DAY-(4-f)*2*DAY;j8.items.push(mk(n++,f,String(f*3-2),'מרפסת','railing',rail(365),t));j8.items.push(mk(n++,f,String(f*3-1),'מרפסת','railing',rail(380,105,{anchor:'קיר'}),t))}
-  j8.sign={name:'רמי – מנהל עבודה, שחר יזמות',ts:now-3*DAY};H(j8,3,'הותקן ונחתם ע״י רמי');
-  const j9=J({...ab,addr:'מגדלי הים A, קומות 1–3',ago:70,stage:'closed',measuredAt:now-66*DAY,sentAt:now-65*DAY,readyAt:now-48*DAY,installedAt:now-30*DAY,closedAt:now-20*DAY,items:bld(1,3).map(i=>({...i,inst:now-31*DAY}))});
-  j9.sign={name:'אלי – מנהל עבודה, א.ב. בנייה',ts:now-30*DAY};j9.price=Math.round(priceEst(j9,SET0));H(j9,30,'הותקן ונחתם ע״י אלי');H(j9,20,'חויב – נסגר');
+  const ab={company:'א.ב. בנייה',contact:'אלי – מנהל עבודה',phone:'054-5550102',city:'בת ים'};
+  const mats=(...a)=>a.map(t=>({t,ok:false}));
+  const m1=T({addr:'הרצל 14',city:'רחובות',company:'פרטי – משפחת לוי',contact:'דני לוי',phone:'052-5550101',place:'בית פרטי',desc:'מעקה למרפסת ומאחז יד במדרגות פנימיות',notes:'כלב בחצר – להתקשר לפני',ago:2,finish:FINISH[0]});
+  const m2=T({...ab,addr:'שד׳ בן גוריון 40',place:'בניין',desc:'מעקות מרפסות קומות 1–2 ומאחז יד בחדר מדרגות',ago:3,finish:FINISH[0],items:[mk(1,1,'1','מרפסת סלון','railing',rail(418)),mk(2,1,'2','מרפסת שינה','railing',rail(305,'',{corners:1})),mk(3,1,'','חדר מדרגות','handrail',hand(640))]});
+  let j=T({addr:'הגפן 8',city:'נס ציונה',company:'ועד הבית הגפן 8',contact:'רונית (ועד)',phone:'050-5550103',place:'בניין',desc:'מאחזי יד בחדר המדרגות',ago:9,status:'measured',measuredAt:now-6*DAY,finish:FINISH[0],items:[0,1,2,3].map(f=>mk(f+1,f,'','חדר מדרגות','handrail',hand(520)))});H(j,6,'מדידה הסתיימה – 4 פריטים');
+  j=T({...ab,addr:'מגדלי הים A, קומות 7–9',place:'בניין',ago:16,status:'prep',measuredAt:now-14*DAY,sentAt:now-12*DAY,eta:k(3),finish:FINISH[0],items:bld(7,9)});H(j,14,'מדידה הסתיימה – 9 פריטים');H(j,12,'נשלח למפעל');
+  j=T({addr:'בית אבות נווה, הרואה 30',city:'רמת גן',company:'עמותת נווה',contact:'משה – אחזקה',phone:'03-5550105',place:'מבנה ציבור',ago:13,status:'prep',measuredAt:now-11*DAY,sentAt:now-10*DAY,eta:k(-1),finish:FINISH[2],items:[mk(1,0,'','מסדרון מזרחי','handrail',hand(1180,{segs:3})),mk(2,0,'','מסדרון מערבי','handrail',hand(960)),mk(3,1,'','מסדרון מזרחי','handrail',hand(1180,{segs:3})),mk(4,1,'','מסדרון מערבי','handrail',hand(960)),mk(5,0,'','רמפת כניסה','railing',rail(540,105,{infill:'פח מחורר'})),mk(6,'','','גג','ladder',{L:50,H:320,qty:1,mat:'ברזל מגולוון',notes:'סולם עלייה לגג עם כלוב'})]});H(j,11,'מדידה הסתיימה – 6 פריטים');H(j,10,'נשלח למפעל');
+  j=T({addr:'ויצמן 22',city:'כפר סבא',company:'פרטי – משפחת כהן',contact:'מיכל כהן',phone:'052-5550106',place:'בית פרטי',ago:20,status:'ready',measuredAt:now-18*DAY,sentAt:now-17*DAY,readyAt:now-4*DAY,finish:FINISH[1],items:[mk(1,'','','מרפסת סלון','railing',rail(380,105,{infill:'זכוכית'})),mk(2,'','','מרפסת שינה','railing',rail(240,105,{infill:'זכוכית'})),mk(3,'','','חצר','pergola',{L:400,H:260,qty:1,mat:'ברזל צבוע',notes:'4×3 מ׳, הצללה בלוחות'})]});H(j,17,'נשלח למפעל');H(j,4,'המפעל הודיע: מוכן');
+  const m7=T({...ab,addr:'מגדלי הים A, קומות 4–6',place:'בניין',ago:32,status:'closed',measuredAt:now-27*DAY,sentAt:now-26*DAY,readyAt:now-6*DAY,finish:FINISH[0],items:bld(4,6)});
+  const i7=T({...ab,type:'install',addr:'מגדלי הים A, קומות 4–6',ago:6,fromMeasure:m7.id,desc:'מעקות מרפסות ומאחזי יד, קומות 4–6',finish:FINISH[0],items:bld(4,6),materials:[{t:'מקדחה + מקדחי יהלום',ok:true},{t:'ברגי עיגון כימיים',ok:true},{t:'ריתוך נייד',ok:true},{t:'צבע לתיקונים',ok:false},{t:'מנוף',ok:false}],notes:'מנוף זמין רק בבוקר. גישה דרך החניון'});
+  i7.items.forEach((i,x)=>{if(x<5)i.inst=now-(x<3?2:1)*DAY});m7.installId=i7.id;H(m7,6,'עבר להתקנה');
+  const i8=T({type:'install',addr:'פארק הדרים, בניין 1',city:'נתניה',company:'שחר יזמות',contact:'רמי – מנהל עבודה',phone:'054-5550108',ago:28,status:'done',doneAt:now-3*DAY,finish:FINISH[0],items:[],materials:mats('מקדחה + מקדחי יהלום','ברגי עיגון כימיים')});
+  for(let f=1,n=1;f<=4;f++){const t=now-3*DAY-(4-f)*2*DAY;i8.items.push(mk(n++,f,String(f*3-2),'מרפסת','railing',rail(365),t));i8.items.push(mk(n++,f,String(f*3-1),'מרפסת','railing',rail(380,105,{anchor:'קיר'}),t))}
+  i8.materials.forEach(m=>m.ok=true);i8.sign={name:'רמי – מנהל עבודה, שחר יזמות',ts:now-3*DAY};H(i8,3,'הותקן ונחתם ע״י רמי');
+  const i9=T({...ab,type:'install',addr:'מגדלי הים A, קומות 1–3',ago:50,status:'closed',doneAt:now-30*DAY,closedAt:now-20*DAY,finish:FINISH[0],items:bld(1,3).map(i=>({...i,inst:now-31*DAY})),materials:[]});
+  i9.sign={name:'אלי – מנהל עבודה, א.ב. בנייה',ts:now-30*DAY};i9.price=Math.round(priceEst(i9,SET0));H(i9,30,'הותקן ונחתם ע״י אלי');H(i9,20,'חויב – נסגר');
+  const r1=T({type:'repair',addr:'רוטשילד 45',city:'ראשון לציון',company:'י.ש. ניהול נכסים',contact:'יעל – מנהלת הבניין',phone:'050-5550111',ago:1,fault:'מעקה מרפסת בקומה 3 זז – העיגון השתחרר. דחוף, יש ילדים בבניין.',fixPhotos:[]});
+  const r2=T({...ab,type:'repair',addr:'מגדלי הים A, קומה 2',ago:9,status:'done',doneAt:now-5*DAY,fault:'סדק בריתוך של מאחז היד בחדר המדרגות',fixNote:'ריתוך מחדש וצבע',fixPhotos:[]});H(r2,5,'תוקן – ריתוך מחדש וצבע');
+  const x1=T({type:'misc',text:'איסוף ברגים כימיים ודיסקים לחיתוך',addr:'המלאכה 3',city:'הוד השרון',company:'כלי עבודה השרון',contact:'',phone:'09-5550120',ago:1});
+  const x2=T({type:'misc',text:'הובלת מעקות מהמפעל לפארק הדרים',addr:'פארק הדרים, בניין 1',city:'נתניה',ago:8,status:'done',doneAt:now-6*DAY});
   const days={},start=new Date(now);start.setMonth(start.getMonth()-1,1);start.setHours(12,0,0,0);
+  const geo={[i7.id]:[32.0158,34.7465],[i8.id]:[32.3279,34.8569],[i9.id]:[32.0158,34.7465],f:[32.0721,34.8105]};
+  const jit=([a,b])=>({lat:+(a+(R()-.5)*.0006).toFixed(5),lng:+(b+(R()-.5)*.0006).toFixed(5),acc:Math.round(8+R()*20)});
+  const ph4=demoPhoto(4),ph2=demoPhoto(2);
   for(let t=start.getTime();dkey(t)<=k(1);t+=DAY){
     const d=dkey(t),off=Math.round((at(d,'12:00')-at(today,'12:00'))/DAY),wd=new Date(at(d,'12:00')).getDay();if(wd===6)continue;
-    const inst=off>=-6?j7:off>=-26?j8:j9,crew=wd===5?['w1','w3']:['w1','w2','w3','w5'];
+    const inst=off>=-6?i7:off>=-26?i8:i9,crew=wd===5?['w1','w3']:['w1','w2','w3','w5'],fri=wd===5;
     const slots=[{id:'a'+d,time:'07:00',task:'התקנה',job:inst.id,w:crew,note:''},{id:'b'+d,time:'06:30',task:'עבודה במפעל',job:null,place:'מפעל G.N.',w:['w4','w6'],note:''}],att={};
-    if(off===0){slots[1].w=['w6'];slots.push({id:'c'+d,time:'09:00',task:'מדידה',job:j2.id,w:['w4'],note:'להביא מד לייזר'})}
-    if(off===1){slots[0].w=['w1','w2','w5'];slots[0].note='לסיים קומה 5 ולהתחיל 6';slots[1].w=['w3','w6'];slots.push({id:'c'+d,time:'08:00',task:'מדידה',job:j1.id,w:[],note:'',auto:true})}
-    if(off<0)['w1','w2','w3','w4','w5','w6'].forEach(w=>{const r=R();if(r<.04)att[w]={st:'absent',reason:R()<.6?'מחלה':'חופש'};else if(r<.12&&wd!==5)att[w]={st:'present',in:'07:00',out:'17:30'}});
+    if(off<=0){const mi=Math.floor(R()*12),mo=Math.floor(R()*15);
+      if(off<0||now>at(d,'07:'+pad(mi))){slots[0].cin={ts:at(d,'07:'+pad(mi)),...jit(geo[inst.id])};slots[1].cin={ts:at(d,'06:'+pad(30+mi)),...jit(geo.f)}}
+      if(off<0){slots[0].cout={ts:at(d,(fri?'12:':'16:')+pad(mo)),...jit(geo[inst.id])};slots[1].cout={ts:at(d,(fri?'12:':'15:')+pad(fri?mo:30+mo)),...jit(geo.f)}}}
+    if(off===0){slots[1].w=['w6'];slots[0].w=['w1','w2','w3'];if(slots[0].cin)slots[0].cin.ph=ph4;slots.push({id:'c'+d,time:'09:00',task:'מדידה',job:m2.id,w:['w4'],note:'להביא מד לייזר'},{id:'d'+d,time:'13:00',task:'שונות',job:x1.id,w:['w5'],note:'לבקש חשבונית על שם החברה'})}
+    if(off===-1){if(slots[0].cin)slots[0].cin.ph=ph4;if(slots[0].cout)slots[0].cout.ph=ph4}
+    if(off===1){slots[0].w=['w1','w2','w5'];slots[0].note='לסיים קומה 5 ולהתחיל 6';slots[1].w=['w3','w6'];slots.push({id:'c'+d,time:'08:00',task:'מדידה',job:m1.id,w:[],note:''})}
+    if(off===-6)slots.push({id:'e'+d,time:'13:00',task:'שונות',job:x2.id,w:['w4'],note:''});
+    if(off===-5)slots.push({id:'e'+d,time:'14:00',task:'תיקון',job:r2.id,w:['w6'],note:'',cin:{ts:at(d,'14:05'),...jit(geo[i7.id]),ph:ph2}});
+    if(off<0)['w1','w2','w3','w4','w5','w6'].forEach(w=>{const r=R();if(r<.04)att[w]={st:'absent',reason:R()<.6?'מחלה':'חופש'};else if(r<.1&&!fri)att[w]={st:'present',in:'07:00',out:'17:30',note:'נשאר לסיים קומה'}});
     days[d]={slots,att,conf:off<-1?at(d,'16:40'):null};
   }
-  return{v:3,me:'אבי',workers,jobs,days,set:JSON.parse(JSON.stringify(SET0)),seq:id};
+  return{v:4,me:'אבי',workers,jobs,days,set:JSON.parse(JSON.stringify(SET0)),seq:id};
 }
 let DB;
-function load(){try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!DB||DB.v!==3){DB=makeDemo();save()}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){}}
+function load(){try{DB=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!DB||DB.v!==4){DB=makeDemo();save()}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DB))}catch(e){toast('האחסון בטלפון מלא – תמונות ישנות תופסות מקום')}}
 load();
 const job=id=>DB.jobs.find(j=>j.id==id);
 const worker=id=>DB.workers.find(w=>w.id===id)||{n:'?',role:''};
-const addrOf=j=>j.addr+(j.city?', '+j.city:'');
+const addrOf=j=>j.addr?j.addr+(j.city?', '+j.city:''):titleOf(j);
 const waze=j=>`https://waze.com/ul?q=${encodeURIComponent(addrOf(j))}&navigate=yes`;
+const mapLink=r=>`https://www.google.com/maps?q=${r.lat},${r.lng}`;
 const intl=p=>{const d=String(p||'').replace(/\D/g,'');return d.startsWith('0')?'972'+d.slice(1):d};
 const waLink=(txt,phone)=>`https://wa.me/${phone?intl(phone):''}?text=${encodeURIComponent(txt)}`;
 const dayR=k=>DB.days[k]||{slots:[],att:{}};
@@ -493,18 +496,17 @@ const dayW=k=>DB.days[k]||(DB.days[k]={slots:[],att:{}});
 function hoursFor(k){const d=new Date(at(k,'12:00')).getDay();if(d===6)return null;return d===5?DB.set.fri:DB.set.wk}
 const priceOf=j=>j.price!=null?j.price:priceEst(j);
 function addHist(j,t){j.hist.push({ts:Date.now(),t})}
-function setStage(j,k,t){j.stage=k;addHist(j,t);save()}
+function setStatus(j,s,t){j.status=s;addHist(j,t);save()}
 function futureSlots(j){const t=TODAY();return Object.keys(DB.days).filter(k=>k>=t).sort().flatMap(k=>DB.days[k].slots.filter(s=>s.job===j.id).map(s=>({k,s})))}
-function syncMeasureSlot(j){
-  const t=TODAY();for(const k in DB.days){if(k<t)continue;DB.days[k].slots=DB.days[k].slots.filter(s=>!(s.job===j.id&&s.auto))}
-  if(j.stage==='measure'&&j.measureAt){const d=dayW(j.measureAt);if(!d.slots.some(s=>s.job===j.id&&s.task==='מדידה'))d.slots.push({id:uid(),time:j.measureTime||'08:00',task:'מדידה',job:j.id,w:[],note:'',auto:true})}
-}
+function allSlots(j){const t=TODAY(),a=Object.keys(DB.days).sort().flatMap(k=>DB.days[k].slots.filter(s=>s.job===j.id).map(s=>({k,s})));return[...a.filter(x=>x.k<t).slice(-3),...a.filter(x=>x.k>=t)]}
+function defDay(){const h=new Date().getHours();let k=h<12?TODAY():addDays(TODAY(),1);if(!hoursFor(k))k=addDays(k,1);return k}
+function defaultMats(items){const a=['מקדחה + מקדחי יהלום','ברגי עיגון כימיים'];if((items||[]).some(i=>i.type==='railing'||i.type==='handrail'))a.push('ריתוך נייד');if((items||[]).some(i=>i.type==='pergola'||i.type==='canopy'))a.push('סולם / פיגום');return a.map(t=>({t,ok:false}))}
 
 /* ---------- attendance logic ---------- */
 function attOf(k,wid){
   const d=dayR(k),x=d.att[wid],slot=d.slots.find(s=>s.w.includes(wid));
   if(x)return{...x,slot,auto:false};
-  if(slot){const h=hoursFor(k)||DB.set.wk;return{st:'present',in:h[0],out:h[1],slot,auto:true}}
+  if(slot){const h=hoursFor(k)||DB.set.wk;return{st:'present',in:slot.cin?hm(slot.cin.ts):h[0],out:slot.cout?hm(slot.cout.ts):h[1],slot,auto:true,ph:!!slot.cin}}
   return null;
 }
 function hrsOf(a){if(!a||a.st==='absent'||!a.in||!a.out)return 0;const[h1,m1]=a.in.split(':').map(Number),[h2,m2]=a.out.split(':').map(Number);let h=(h2*60+m2-h1*60-m1)/60;if(h>6)h-=DB.set.brk;return Math.max(0,h)}
@@ -521,44 +523,55 @@ function monthRow(w,ym){
 /* ---------- reminders ---------- */
 function alerts(){
   const a=[],t=TODAY();
-  DB.jobs.forEach(j=>{
-    if(j.stage==='measure'&&!j.measureAt)a.push({j,lvl:'warn',t:'לתאם מועד מדידה'});
-    if(j.stage==='measured'&&agoD(j.measuredAt)>=3)a.push({j,lvl:'crit',t:`נמדד לפני ${agoD(j.measuredAt)} ימים ועוד לא נשלח למפעל`});
-    if(j.stage==='prep'&&j.eta&&j.eta<t)a.push({j,lvl:'crit',t:`היה אמור להיות מוכן ב-${fmtK(j.eta)} – לברר עם המפעל`});
-    if(j.stage==='ready'){const all=j.items.length&&j.items.every(i=>i.inst);
-      if(all)a.push({j,lvl:'warn',t:'הכל הותקן – חסרה חתימת לקוח'});
-      else if(!futureSlots(j).length)a.push({j,lvl:'warn',t:`מוכן${j.readyAt?' כבר '+agoD(j.readyAt)+' ימים':''} – לא שובץ להתקנה`})}
-    if(j.stage==='bill'&&agoD(j.installedAt||Date.now())>=2)a.push({j,lvl:'info',t:`הותקן לפני ${agoD(j.installedAt)} ימים – להוציא חשבון`});
+  DB.jobs.forEach(j=>{if(isDone(j))return;const fs=futureSlots(j).length;
+    if(j.type==='measure'){
+      if(j.status==='open'&&!fs&&!j.items.length)a.push({j,lvl:'warn',t:'לתאם מועד מדידה'});
+      if(j.status==='measured'&&agoD(j.measuredAt)>=3)a.push({j,lvl:'crit',t:`נמדד לפני ${agoD(j.measuredAt)} ימים ועוד לא נשלח למפעל`});
+      if(j.status==='prep'&&j.eta&&j.eta<t)a.push({j,lvl:'crit',t:`היה אמור להיות מוכן ב-${fmtK(j.eta)} – לברר עם המפעל`});
+      if(j.status==='ready')a.push({j,lvl:'warn',t:`מוכן במפעל${j.readyAt?' כבר '+agoD(j.readyAt)+' ימים':''} – לפתוח משימת התקנה`});
+    }
+    if(j.type==='install'){const all=j.items.length&&j.items.every(i=>i.inst);
+      if(j.status==='open'&&all)a.push({j,lvl:'warn',t:'הכל הותקן – לסגור ולהחתים'});
+      else if(j.status==='open'&&!fs)a.push({j,lvl:'warn',t:'התקנה לא שובצה'});
+      if(j.status==='done'&&agoD(j.doneAt||Date.now())>=2)a.push({j,lvl:'info',t:`הותקן לפני ${agoD(j.doneAt)} ימים – להוציא חשבון`});
+    }
+    if(j.type==='repair'&&!fs)a.push({j,lvl:'crit',t:'תיקון פתוח – לתאם מועד'});
+    if(j.type==='misc'&&!fs)a.push({j,lvl:'info',t:'לא שובץ ביומן'});
   });
   for(let n=1;n<=14;n++){const k=addDays(t,-n),d=DB.days[k];if(d&&d.slots.some(s=>s.w.length)&&!d.conf)a.push({day:k,lvl:'crit',t:`נוכחות ${dayLabel(k)} לא אושרה`})}
-  const tm=addDays(t,1);if(hoursFor(tm)&&!dayR(tm).slots.some(s=>!s.auto))a.push({day:tm,lvl:'info',t:'עוד לא תכננת את מחר'});
+  const tm=addDays(t,1);if(hoursFor(tm)&&!dayR(tm).slots.length)a.push({day:tm,lvl:'info',t:'עוד לא תכננת את מחר'});
   return a;
 }
 function nextStep(j){
-  switch(j.stage){
-    case'measure':return j.measureAt?{t:`מדידה ${dayLabel(j.measureAt)} ${j.measureTime||''}${j.items.length?` · נמדדו ${j.items.length}`:''}`}:{t:'לתאם מועד מדידה',c:'warn'};
+  const f=futureSlots(j)[0],when=f?`${dayLabel(f.k)} ${f.s.time}`:'',crew=f&&f.s.w.length?' · '+f.s.w.map(w=>worker(w).n).join(', '):'';
+  if(j.type==='measure')switch(j.status){
+    case'open':return f?{t:`מדידה ${when}${j.items.length?' · נמדדו '+j.items.length:''}`}:j.items.length?{t:`נמדדו ${j.items.length} – לסיים מדידה`}:{t:'לתאם מועד מדידה',c:'warn'};
     case'measured':return{t:`נמדד ${fmtD(j.measuredAt)} – לשלוח למפעל`,c:agoD(j.measuredAt)>=3?'crit':''};
     case'prep':return j.eta&&j.eta<TODAY()?{t:`באיחור – היה צפוי ${fmtK(j.eta)}`,c:'crit'}:{t:`מוכן צפוי ${j.eta?dayLabel(j.eta):'—'}`};
-    case'ready':{const n=j.items.filter(i=>i.inst).length,f=futureSlots(j)[0];
-      if(n===j.items.length)return{t:'הכל הותקן – לחתימת לקוח',c:'warn'};
-      return f?{t:`התקנה ${dayLabel(f.k)} · הותקנו ${n}/${j.items.length}`}:{t:`לשבץ להתקנה · הותקנו ${n}/${j.items.length}`,c:'warn'}}
-    case'bill':return{t:`לחיוב ${ils(priceOf(j))}`};
-    default:return{t:`נסגר ${j.closedAt?fmtD(j.closedAt):''} · ${ils(priceOf(j))}`};
+    case'ready':return{t:'מוכן במפעל – לפתוח משימת התקנה',c:'warn'};
+    default:return{t:'עבר להתקנה'};
   }
+  if(j.type==='install'){const n=j.items.filter(i=>i.inst).length,N=j.items.length;
+    if(j.status==='open')return N&&n===N?{t:'הכל הותקן – לסגור',c:'warn'}:f?{t:`התקנה ${when}${crew}${N?` · הותקנו ${n}/${N}`:''}`}:{t:'לשבץ התקנה',c:'warn'};
+    if(j.status==='done')return{t:`הותקן ${j.doneAt?fmtD(j.doneAt):''} · לחיוב ${ils(priceOf(j))}`};
+    return{t:`נסגר ${j.closedAt?fmtD(j.closedAt):''}`};
+  }
+  if(j.status==='done')return{t:`${j.type==='repair'?'תוקן':'בוצע'} ${j.doneAt?fmtD(j.doneAt):''}`};
+  return f?{t:`${when}${crew}`}:{t:'לתאם מועד',c:j.type==='repair'?'crit':'warn'};
 }
 
 /* ---------- shell ---------- */
-const S={tab:(()=>{try{return localStorage.getItem(KEY+'-tab')}catch(e){return null}})(),filter:'active',q:'',open:null,day:TODAY(),ym:TODAY().slice(0,7)};
+const S={tab:(()=>{try{return localStorage.getItem(KEY+'-tab')}catch(e){return null}})(),filter:'open',q:'',open:null,day:TODAY(),ym:TODAY().slice(0,7)};
 if(!['jobs','day','team'].includes(S.tab))S.tab='jobs';
 const TABS=[
-  {k:'jobs',n:'עבודות',svg:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>'},
+  {k:'jobs',n:'משימות',svg:'<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>'},
   {k:'day',n:'יומן ונוכחות',svg:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 14h3v3H8z"/>'},
   {k:'team',n:'צוות ושכר',svg:'<circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c2.8 0 5 2.2 5 5"/>'},
 ];
 function badgeFor(k){const a=alerts();if(k==='jobs')return a.filter(x=>x.j&&x.lvl!=='info').length;if(k==='day')return a.filter(x=>x.day&&x.lvl==='crit').length;return 0}
 function renderShell(){
   $('#tabs').innerHTML=TABS.map(t=>{const b=badgeFor(t.k);return`<button data-tab="${t.k}" class="${S.tab===t.k?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${t.svg}</svg>${t.n}${b?`<span class="dot">${b}</span>`:''}</button>`}).join('');
-  $('#ttl').textContent={jobs:'העבודות של '+DB.me,day:'יומן ונוכחות',team:'צוות ושכר'}[S.tab];
+  $('#ttl').textContent={jobs:'המשימות של '+DB.me,day:'יומן ונוכחות',team:'צוות ושכר'}[S.tab];
 }
 $('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.tab;if(S.tab==='day')S.day=TODAY();try{localStorage.setItem(KEY+'-tab',S.tab)}catch(e){}render();scrollTo(0,0)};
 function render(){renderShell();({jobs:renderJobs,day:renderDay,team:renderTeam})[S.tab]()}
@@ -568,40 +581,48 @@ document.addEventListener('click',e=>{
   if((x=t.closest('[data-day]'))){closeDlg();if(S.open)hideSheet();S.tab='day';S.day=x.dataset.day;render();scrollTo(0,0);return}
   if((x=t.closest('[data-slot]'))){const[k,id]=x.dataset.slot.split('|');slotDlg(k,{slotId:id});return}
   if((x=t.closest('[data-att]'))){attDlg(S.day,x.dataset.att);return}
+  if((x=t.closest('[data-cp]'))){const[k,id,kind]=x.dataset.cp.split('|');crewPhoto(k,id,kind);return}
+  if((x=t.closest('[data-ph]'))&&x.dataset.ph.includes('|')){const[k,id,kind]=x.dataset.ph.split('|');viewCrewPhoto(k,id,kind);return}
   if((x=t.closest('[data-wm]'))){workerMonthDlg(x.dataset.wm,S.ym);return}
   if((x=t.closest('[data-we]'))){workerDlg(worker(x.dataset.we));return}
 });
 
-/* ===================== JOBS ===================== */
+/* ===================== TASKS ===================== */
 function jobCard(j){
-  const s=stg(j.stage),ns=nextStep(j),st=sIdx(j.stage);
-  return`<button class="card" data-job="${j.id}" style="display:block">
-    <div class="row" style="flex-wrap:nowrap;align-items:flex-start"><span class="t grow">${esc(j.addr)}</span><span class="badge" style="background:${s.c}1f;color:${s.c}">${s.n}</span></div>
-    <div class="s">${esc(j.city)} · ${esc(j.client)}${j.items.length?` · ${j.items.length} פריטים`:''}</div>
-    <div class="steps">${STAGES.slice(0,5).map((x,k)=>`<i class="${k<=st?'on':''}"></i>`).join('')}</div>
-    <div class="small" style="margin-top:5px;font-weight:600;${ns.c?`color:var(--${ns.c})`:''}">${esc(ns.t)}</div></button>`;
+  const T=TT[j.type],ns=nextStep(j);
+  return`<button class="card" data-job="${j.id}"><span class="ico" style="color:${T.c};background:${T.c}17">${tico(j.type)}</span><span class="grow" style="min-width:0">
+    <span class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:6px"><span class="t grow">${esc(titleOf(j))}</span><span class="badge" style="background:${T.c}1f;color:${T.c}">${T.n}</span></span>
+    <span class="s" style="display:block">${esc([j.city,j.company].filter(Boolean).join(' · '))}${j.items&&j.items.length?` · ${j.items.length} פריטים`:''}${[j.city,j.company].some(Boolean)?' · ':''}<b>${stName(j)}</b></span>
+    <span class="small" style="display:block;margin-top:4px;font-weight:600;${ns.c?`color:var(--${ns.c})`:''}">${esc(ns.t)}</span></span></button>`;
 }
 function renderJobs(){
-  const A=alerts(),f=S.filter,cnt=k=>DB.jobs.filter(j=>k==='active'?j.stage!=='closed':j.stage===k).length;
+  const A=alerts(),f=S.filter;
+  const F=[['open','פתוחות'],['measure','מדידות'],['install','התקנות'],['repair','תיקונים'],['misc','שונות'],['done','הסתיימו']];
+  const match=(j,k)=>k==='open'?!isDone(j):k==='done'?isDone(j):j.type===k&&!isDone(j);
   $('#view').innerHTML=`
-    <button class="btn pri block" id="newJob" style="min-height:54px;font-size:17px;margin-bottom:12px">+ עבודה חדשה</button>
-    ${A.length?`<div class="panel"><h3 style="margin-top:0">דורש טיפול <span class="badge crit">${A.length}</span></h3>${A.map(x=>`<button class="issue" ${x.j?`data-job="${x.j.id}"`:`data-day="${x.day}"`}><span class="badge ${x.lvl}" style="max-width:42%;overflow:hidden;text-overflow:ellipsis">${esc(x.j?x.j.addr:'יומן')}</span><span class="grow">${esc(x.t)}</span></button>`).join('')}</div>`:''}
-    <div class="scrollx" id="flt">${[['active','פעילות'],...STAGES.map(s=>[s.k,s.n])].map(([k,n])=>`<button class="chip ${f===k?'on':''}" data-f="${k}">${n} · ${cnt(k)}</button>`).join('')}</div>
-    <input class="search" id="q" type="search" placeholder="חיפוש כתובת, לקוח או עיר" value="${esc(S.q)}">
+    <button class="btn pri block" id="newJob" style="min-height:54px;font-size:17px;margin-bottom:12px">+ משימה חדשה</button>
+    ${A.length?`<div class="panel"><h3 style="margin-top:0">דורש טיפול <span class="badge crit">${A.length}</span></h3>${A.map(x=>`<button class="issue" ${x.j?`data-job="${x.j.id}"`:`data-day="${x.day}"`}><span class="badge ${x.lvl}" style="max-width:42%;overflow:hidden;text-overflow:ellipsis">${esc(x.j?titleOf(x.j):'יומן')}</span><span class="grow">${esc(x.t)}</span></button>`).join('')}</div>`:''}
+    <div class="scrollx" id="flt">${F.map(([k,n])=>`<button class="chip ${f===k?'on':''}" data-f="${k}">${n} · ${DB.jobs.filter(j=>match(j,k)).length}</button>`).join('')}</div>
+    <input class="search" id="q" type="search" placeholder="חיפוש מיקום, חברה או עיר" value="${esc(S.q)}">
     <div class="list" id="jl"></div>`;
-  const list=()=>{let L=DB.jobs.filter(j=>f==='active'?j.stage!=='closed':j.stage===f);
-    if(S.q)L=L.filter(j=>[j.addr,j.city,j.client,j.contact].join(' ').includes(S.q));
-    L.sort((a,b)=>sIdx(a.stage)-sIdx(b.stage)||b.created-a.created);
-    $('#jl').innerHTML=L.map(jobCard).join('')||'<div class="empty">אין עבודות</div>'};
+  const list=()=>{let L=DB.jobs.filter(j=>match(j,f));
+    if(S.q)L=L.filter(j=>[j.addr,j.city,j.company,j.contact,j.text].join(' ').includes(S.q));
+    const key=j=>{const x=futureSlots(j)[0];return x?x.k+x.s.time:'0'};
+    L.sort(f==='done'?(a,b)=>(b.closedAt||b.doneAt||b.created)-(a.closedAt||a.doneAt||a.created):(a,b)=>key(a).localeCompare(key(b))||b.created-a.created);
+    $('#jl').innerHTML=L.map(jobCard).join('')||'<div class="empty">אין משימות</div>'};
   list();
-  $('#newJob').onclick=()=>jobDlg(null);
+  $('#newJob').onclick=newTask;
   $('#flt').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;S.filter=b.dataset.f;renderJobs()};
   $('#q').oninput=e=>{S.q=e.target.value.trim();list()};
+}
+function newTask(){
+  const b=dlg(`<h2 style="margin-top:0">קבלת משימה</h2><div class="typegrid">${Object.entries(TT).map(([k,t])=>`<button class="tbtn" data-nt="${k}" style="--c:${t.c}">${tico(k)}<b>${t.n}</b><span>${t.hint}</span></button>`).join('')}</div><button class="btn block" id="c" style="margin-top:12px">ביטול</button>`);
+  b.querySelectorAll('[data-nt]').forEach(x=>x.onclick=()=>taskDlg(null,x.dataset.nt));b.querySelector('#c').onclick=closeDlg;
 }
 function parsePaste(t){
   const ph=t.match(/0\d{1,2}[-\s]?\d{3}[-\s]?\d{4}/),city=CITIES.find(c=>t.includes(c))||'';
   let addr='',name='';const rest=[],segs=[];
-  const isName=x=>x.length<=22&&!/\d/.test(x)&&!/מעקה|מאחז|מדרג|מרפס|גדר|שער|קומ|צריך|רוצ|מבקש/.test(x);
+  const isName=x=>x.length<=22&&!/\d/.test(x)&&!/מעקה|מאחז|מדרג|מרפס|גדר|שער|קומ|צריך|רוצ|מבקש|תקלה|שבור|לאסוף|להוביל/.test(x);
   t.split(/[\n,]+/).map(s=>s.trim()).filter(Boolean).forEach(s=>{const hasPh=ph&&s.includes(ph[0]);let x=s;if(ph)x=x.replace(ph[0],'');if(city)x=x.replace(city,'');
     x=x.replace(/^(שלום|היי|הי|אהלן|בוקר טוב|ערב טוב|צהריים טובים)[\s!.]*/,'').replace(/(כתובת|טלפון|נייד|שם|איש קשר)\s*:\s*/g,'').replace(/\s+/g,' ').trim().replace(/^[-–:.!]+|[-–:]+$/g,'').trim();
     if(!x||/^(תודה|תודה רבה)[!.]*$/.test(x))return;segs.push({x,hasPh})});
@@ -609,32 +630,45 @@ function parsePaste(t){
   segs.forEach(({x})=>{if(x===name)return;if(!addr&&/\d/.test(x))addr=x;else if(!name&&isName(x))name=x;else rest.push(x)});
   return{addr,city,name,phone:ph?ph[0]:'',notes:rest.join(', ')};
 }
-function jobDlg(j){
-  const isNew=!j,o=j||{addr:'',city:'',client:'',contact:'',phone:'',kind:'פרטי',notes:''};let kind=o.kind;
-  const b=dlg(`<h2 style="margin-top:0">${isNew?'עבודה חדשה':'עריכת פרטים'}</h2>
-    ${isNew?`<div class="field"><label>קיבלת כתובת בהודעה? הדבק כאן והפרטים יתמלאו</label><textarea id="paste" rows="3" placeholder="למשל: הרצל 14 רחובות, דני 052-1234567, מעקה למרפסת"></textarea></div>`:''}
-    <div class="field"><label>כתובת *</label><input id="fA" value="${esc(o.addr)}" placeholder="רחוב ומספר או שם הפרויקט"></div>
-    <div class="grid2"><div class="field"><label>עיר</label><input id="fC" value="${esc(o.city)}"></div><div class="field"><label>לקוח</label><input id="fL" value="${esc(o.client)}"></div></div>
+function taskDlg(j,type){
+  const isNew=!j;type=j?j.type:type;const T=TT[type];
+  const o=j||{addr:'',city:'',company:'',contact:'',phone:'',place:'',desc:'',fault:'',text:''};let place=o.place||'';
+  const readyM=DB.jobs.filter(x=>x.type==='measure'&&x.status==='ready');
+  const descF=type==='measure'?['fD','תיאור – מה צריך למדוד','desc']:type==='install'?['fD','תיאור','desc']:type==='repair'?['fD','תיאור התקלה *','fault']:['fD','מה צריך לעשות *','text'];
+  const b=dlg(`<h2 style="margin-top:0" class="row"><span class="ico" style="color:${T.c};background:${T.c}17;width:34px;height:34px">${tico(type)}</span>${isNew?T.n+' – משימה חדשה':'עריכת פרטים'}</h2>
+    ${isNew&&type==='install'&&readyM.length?`<div class="field"><label>מבוסס על מדידה שמוכנה במפעל</label><select id="fM"><option value="">ללא – התקנה חדשה</option>${readyM.map(m=>`<option value="${m.id}">${esc(titleOf(m))}, ${esc(m.city)}</option>`).join('')}</select></div>`:''}
+    ${type==='misc'?`<div class="field"><label>${descF[1]}</label><textarea id="fD" rows="3" placeholder="למשל: לאסוף ברגים כימיים מהחנות, להוביל מעקות לנתניה">${esc(o.text||'')}</textarea></div>`:''}
+    ${isNew?`<div class="field"><label>קיבלת הודעה? הדבק כאן והפרטים יתמלאו</label><textarea id="paste" rows="2" placeholder="הנרקיס 7 רעננה, שרה 052-1234567, מעקה לגג"></textarea></div>`:''}
+    <div class="field"><label>מיקום${type==='misc'?' (לא חובה)':' *'}</label><input id="fA" value="${esc(o.addr)}" placeholder="רחוב ומספר או שם הפרויקט"></div>
+    <div class="grid2"><div class="field"><label>עיר</label><input id="fC" value="${esc(o.city)}"></div><div class="field"><label>${type==='misc'?'חנות / חברה':'חברה / לקוח'}</label><input id="fL" value="${esc(o.company)}"></div></div>
     <div class="grid2"><div class="field"><label>איש קשר</label><input id="fK" value="${esc(o.contact)}"></div><div class="field"><label>טלפון</label><input id="fP" type="tel" inputmode="tel" dir="ltr" value="${esc(o.phone)}"></div></div>
-    <div class="chipset" id="fT">${['פרטי','קבלן','ועד בית'].map(x=>`<button class="chip ${kind===x?'on':''}" data-k="${x}">${x}</button>`).join('')}</div>
-    <div class="field"><label>מה צריך</label><textarea id="fN" rows="2">${esc(o.notes)}</textarea></div>
-    ${isNew?`<div class="grid2"><div class="field"><label>מועד מדידה (לא חובה)</label><input type="date" id="fD"></div><div class="field"><label>שעה</label><input type="time" id="fH" value="08:00"></div></div>`:''}
-    <div class="row"><button class="btn" id="c">ביטול</button><button class="btn pri grow" id="ok">${isNew?'צור עבודה':'שמור'}</button></div>`);
+    ${type==='measure'?`<div class="field" style="margin-bottom:4px"><label>סוג המקום</label></div><div class="chipset" id="fT">${PLACES.map(x=>`<button class="chip ${place===x?'on':''}" data-k="${x}">${x}</button>`).join('')}</div>`:''}
+    ${type!=='misc'?`<div class="field"><label>${descF[1]}</label><textarea id="fD" rows="${type==='repair'?3:2}" placeholder="${type==='repair'?'מה קרה, איפה בדיוק, כמה דחוף':''}">${esc(o[descF[2]]||'')}</textarea></div>`:''}
+    ${isNew?`<h3>תיאום</h3><div class="grid2"><div class="field"><label>תאריך</label><input type="date" id="sD"></div><div class="field"><label>שעה</label><input type="time" id="sT" value="${type==='install'?DB.set.wk[0]:'08:00'}"></div></div>
+      <details class="panel" style="padding:8px 12px" ${type==='install'?'open':''}><summary><b>מי יוצא</b> <span class="muted small">(לא חובה)</span></summary>${DB.workers.filter(w=>w.active).map(w=>`<label class="check"><input type="checkbox" data-w="${w.id}"><span class="grow"><b>${esc(w.n)}</b> <span class="muted small">${esc(w.role)}</span></span></label>`).join('')}</details>`:''}
+    <div class="row"><button class="btn" id="c">ביטול</button><button class="btn pri grow" id="ok">${isNew?'צור משימה':'שמור'}</button></div>`);
   const v=s=>b.querySelector(s);
-  v('#fT').onclick=e=>{const x=e.target.closest('[data-k]');if(!x)return;kind=x.dataset.k;b.querySelectorAll('#fT .chip').forEach(c=>c.classList.toggle('on',c===x))};
-  if(v('#paste'))v('#paste').oninput=()=>{const p=parsePaste(v('#paste').value);v('#fA').value=p.addr;v('#fC').value=p.city;v('#fK').value=p.name;v('#fP').value=p.phone;v('#fN').value=p.notes;if(kind==='פרטי'&&p.name&&!v('#fL').value)v('#fL').placeholder='משפחת '+p.name.split(' ').slice(-1)[0]};
+  if(v('#fT'))v('#fT').onclick=e=>{const x=e.target.closest('[data-k]');if(!x)return;place=place===x.dataset.k?'':x.dataset.k;b.querySelectorAll('#fT .chip').forEach(c=>c.classList.toggle('on',c.dataset.k===place))};
+  if(v('#fM'))v('#fM').onchange=()=>{const m=job(v('#fM').value);if(!m)return;v('#fA').value=m.addr;v('#fC').value=m.city;v('#fL').value=m.company;v('#fK').value=m.contact;v('#fP').value=m.phone;v('#fD').value=m.desc||''};
+  if(v('#paste'))v('#paste').oninput=()=>{const p=parsePaste(v('#paste').value);v('#fA').value=p.addr;v('#fC').value=p.city;v('#fK').value=p.name;v('#fP').value=p.phone;if(p.notes)v('#fD').value=p.notes};
   v('#c').onclick=closeDlg;
   v('#ok').onclick=()=>{
-    const f={addr:v('#fA').value.trim(),city:v('#fC').value.trim(),client:v('#fL').value.trim()||v('#fL').placeholder.startsWith('משפחת')&&v('#fL').placeholder||v('#fK').value.trim(),contact:v('#fK').value.trim(),phone:v('#fP').value.trim(),kind,notes:v('#fN').value.trim()};
-    if(!f.addr){toast('חסרה כתובת');v('#fA').focus();return}
-    if(isNew){const nj={id:DB.seq++,...f,stage:'measure',created:Date.now(),items:[],photos:[],finish:FINISH[0],hist:[]};addHist(nj,'עבודה נפתחה');
-      if(v('#fD').value){nj.measureAt=v('#fD').value;nj.measureTime=v('#fH').value||'08:00';addHist(nj,`נקבעה מדידה ל-${fmtK(nj.measureAt)} ${nj.measureTime}`)}
-      DB.jobs.push(nj);syncMeasureSlot(nj);save();closeDlg();S.filter='active';render();openJob(nj.id);toast('העבודה נפתחה')}
-    else{Object.assign(j,f);addHist(j,'פרטים עודכנו');save();closeDlg();reJob()}
-  };
+    const f={addr:v('#fA').value.trim(),city:v('#fC').value.trim(),company:v('#fL').value.trim(),contact:v('#fK').value.trim(),phone:v('#fP').value.trim()};
+    const d=v('#fD').value.trim();
+    if(type!=='misc'&&!f.addr){toast('חסר מיקום');v('#fA').focus();return}
+    if((type==='misc'||type==='repair')&&!d){toast(type==='misc'?'כתוב מה צריך לעשות':'תאר את התקלה');v('#fD').focus();return}
+    if(!isNew){Object.assign(j,f);j[descF[2]]=d;if(type==='measure')j.place=place;addHist(j,'פרטים עודכנו');save();closeDlg();reJob();return}
+    const nj={id:DB.seq++,type,status:'open',...f,created:Date.now(),items:[],photos:[],notes:'',hist:[]};nj[descF[2]]=d;
+    if(type==='measure'){nj.place=place;nj.finish=FINISH[0]}
+    if(type==='repair')nj.fixPhotos=[];
+    if(type==='install'){const m=v('#fM')&&job(v('#fM').value);nj.finish=FINISH[0];nj.materials=defaultMats([]);
+      if(m){nj.fromMeasure=m.id;nj.finish=m.finish;nj.items=m.items.map(i=>({...JSON.parse(JSON.stringify(i)),inst:null}));nj.materials=defaultMats(m.items);m.status='closed';m.installId=nj.id;addHist(m,'עבר להתקנה')}}
+    addHist(nj,'המשימה נפתחה'+(nj.fromMeasure?' – מתוך מדידה':''));
+    const sd=v('#sD').value;if(sd){const s={id:uid(),time:v('#sT').value||'08:00',task:T.n,job:nj.id,w:[...b.querySelectorAll('[data-w]:checked')].map(x=>x.dataset.w),note:''};dayW(sd).slots.push(s);addHist(nj,`נקבע ל${dayLabel(sd)} ${s.time}`)}
+    DB.jobs.push(nj);save();closeDlg();S.filter='open';render();openJob(nj.id);toast('המשימה נפתחה')};
 }
 
-/* ---------- job sheet ---------- */
+/* ---------- task sheet ---------- */
 function openJob(id){S.open=id;$('#overlay').classList.add('on');$('#sheet').classList.add('on');document.body.style.overflow='hidden';renderJob();$('#sheet').scrollTop=0}
 function hideSheet(){S.open=null;$('#overlay').classList.remove('on');$('#sheet').classList.remove('on');document.body.style.overflow=''}
 function closeJob(){hideSheet();render()}
@@ -642,112 +676,177 @@ $('#overlay').onclick=closeJob;
 function reJob(){const y=$('#sheet').scrollTop;renderJob();$('#sheet').scrollTop=y;renderShell()}
 function rePlan(){if(S.open)reJob();else render()}
 function processingHTML(j){
-  const ch=checks(j),G=groupsOf(j),M=matList(j.items);
+  const ch=checks(j),G=groupsOf(j),M=matList(j.items),mr=meters(j.items,'railing'),mh=meters(j.items,'handrail');
   return`<h2>סיכום המדידה</h2>
   <div class="kpis"><div class="kpi"><div class="v">${j.items.length}</div><div class="l">פריטים</div></div>
-    <div class="kpi"><div class="v">${meters(j.items,'railing').toFixed(1)}</div><div class="l">מ״א מעקה</div></div>
-    <div class="kpi"><div class="v">${meters(j.items,'handrail').toFixed(1)}</div><div class="l">מ״א מאחז יד</div></div>
-    <div class="kpi"><div class="v">${ils(priceEst(j))}</div><div class="l">הערכת מחיר</div></div></div>
+    ${mr?`<div class="kpi"><div class="v">${mr.toFixed(1)}</div><div class="l">מ״א מעקה</div></div>`:''}${mh?`<div class="kpi"><div class="v">${mh.toFixed(1)}</div><div class="l">מ״א מאחז יד</div></div>`:''}
+    ${mr||mh?`<div class="kpi"><div class="v">${ils(priceEst(j))}</div><div class="l">הערכת מחיר (מעקות ומאחזים)</div></div>`:''}</div>
   <div class="panel"><h3 style="margin-top:0">בדיקות</h3>${ch.length?ch.map(c=>`<div class="issue" data-item="${c.n}"><span class="badge ${c.lvl}">${c.lvl==='crit'?'חובה':'לבדוק'}</span><span class="grow">פריט ${c.n}: ${esc(c.msg)}</span></div>`).join(''):'<div class="okbox" style="margin:0">✓ כל המידות מלאות ואין חריגות</div>'}</div>
   <div class="panel"><h3 style="margin-top:0">טיפוסים <span class="muted tiny">(פריטים זהים מיוצרים יחד)</span></h3>
     <table><tbody>${G.map(g=>`<tr><td style="width:34px"><span class="letter">${g.letter}</span></td><td>${esc(g.desc)}</td><td class="num"><b>×${g.items.length}</b></td></tr>`).join('')}</tbody></table></div>
-  <details class="panel"><summary><b>רשימת חומר משוערת</b> · ${M.kg.toFixed(0)} ק״ג</summary><div style="margin-top:8px">${matTable(j.items)}</div></details>`;
+  ${M.rows.length?`<details class="panel"><summary><b>רשימת חומר משוערת</b> · ${M.kg.toFixed(0)} ק״ג</summary><div style="margin-top:8px">${matTable(j.items)}</div></details>`:''}`;
 }
 function installList(j){
   const fl={};j.items.forEach(i=>(fl[i.floor]=fl[i.floor]||[]).push(i));
-  return Object.keys(fl).sort((a,b)=>a-b).map(f=>{const lbl=f===''?'פריטים':'קומה '+f,all=fl[f].every(i=>i.inst);
-    return`<div class="grp row"><span class="grow">${lbl}</span>${all?'<span class="badge ok">הותקן</span>':`<button class="btn sm" data-flall="${esc(f)}">סמן ${f===''?'הכל':'את כל הקומה'} ✓</button>`}</div>
+  return Object.keys(fl).sort((a,b)=>a-b).map(f=>{const all=fl[f].every(i=>i.inst);
+    return`<div class="grp row"><span class="grow">${f===''?'פריטים':'קומה '+f}</span>${all?'<span class="badge ok">הותקן</span>':`<button class="btn sm" data-flall="${esc(f)}">סמן ${f===''?'הכל':'את כל הקומה'} ✓</button>`}</div>
     <div class="panel" style="padding:4px 12px">${fl[f].map(i=>`<div class="frow"><b style="min-width:22px">${i.n}</b><span class="grow small">${TYPES[i.type].n} · ${esc(i.loc)}${i.apt?' · דירה '+esc(i.apt):''} <span class="muted">${dims(i)}</span>${i.inst?`<br><span class="tiny muted">הותקן ${fmtD(i.inst)}</span>`:''}</span><button class="tg ${i.inst?'on':''}" data-inst="${i.n}">${i.inst?'הותקן ✓':'הותקן?'}</button></div>`).join('')}</div>`}).join('');
 }
+const photoGrid=(arr,id,lbl)=>`<div class="panel photos">${arr.map((p,i)=>`<img src="${p}" alt="" data-pv="${id}|${i}">`).join('')}<button class="addph" id="${id}">📷<br>${lbl}</button></div>`;
+function schedPanel(j){
+  const sl=allSlots(j),t=TODAY();
+  return`<div class="panel"><h3 style="margin-top:0">תיאום ושיבוץ</h3>${sl.length?sl.map(({k,s})=>`<div class="frow" style="${k<t?'opacity:.65':''}"><span class="time">${esc(s.time)}</span><span class="grow small"><b>${dayLabel(k)}</b> · ${s.w.map(w=>esc(worker(w).n)).join(', ')||'רק אני'}${s.cin?` · נכנסו ${hm(s.cin.ts)}`:''}${s.cout?`–${hm(s.cout.ts)}`:''}</span><button class="btn sm" data-slot="${k}|${s.id}">עריכה</button></div>`).join(''):'<div class="small" style="color:var(--warn)">עוד לא נקבע מועד</div>'}
+    ${isDone(j)?'':`<button class="btn sm" id="sched" style="margin-top:8px">+ ${sl.length?'יום נוסף':'קבע מועד ומי יוצא'}</button>`}</div>`;
+}
+function matsPanel(j){const have=new Set(j.materials.map(m=>m.t));
+  return`<h2>חומרים וציוד נדרש</h2><div class="panel">${j.materials.map((m,i)=>`<div class="check"><input type="checkbox" id="mt${i}" data-mt="${i}" ${m.ok?'checked':''}><label for="mt${i}" class="grow" style="${m.ok?'text-decoration:line-through;color:var(--muted)':''}">${esc(m.t)}</label><button class="iconbtn" data-mdel="${i}" aria-label="הסר">✕</button></div>`).join('')||'<div class="small muted">עוד לא נוסף ציוד</div>'}
+    ${isDone(j)?'':`<div class="chipset" style="margin-top:10px">${MATS.filter(x=>!have.has(x)).map(x=>`<button class="chip sm" data-madd="${esc(x)}">+ ${esc(x)}</button>`).join('')}</div>
+    <div class="row"><input class="search" id="mNew" placeholder="חומר או ציוד נוסף…" style="margin:0;flex:1;width:auto"><button class="btn" id="mAdd">הוסף</button></div>
+    <div class="tiny muted" style="margin-top:6px">מסמנים ✓ מה שהועמס לרכב.</div>`}</div>`}
 function renderJob(){
   const j=job(S.open);if(!j)return closeJob();
-  const st=sIdx(j.stage),lm=j.items.length?letterMap(j):null,n=j.items.length,inst=j.items.filter(i=>i.inst).length;
-  let sec='',foot='';
-  if(j.stage==='measure'){
-    sec=`<div class="panel"><h3 style="margin-top:0">מועד מדידה</h3><div class="grid2"><div class="field"><label>תאריך</label><input type="date" id="mDate" value="${j.measureAt||''}"></div><div class="field"><label>שעה</label><input type="time" id="mTime" value="${j.measureTime||'08:00'}"></div></div>
-      ${j.measureAt&&j.phone?`<a class="btn sm" target="_blank" rel="noopener" href="${waLink(`שלום ${j.contact||''}, כאן ${DB.me} מ-G.N. Metal. נגיע למדידה ${dayLabel(j.measureAt)==='מחר'?'מחר':'ב-'+fmtK(j.measureAt)} בשעה ${j.measureTime||'08:00'}, ${j.addr}. תודה!`,j.phone)}">שלח ללקוח את המועד</a>`:''}
-      <div class="tiny muted" style="margin-top:6px">המדידה נכנסת לבד ליומן של אותו יום.</div></div>`;
-    foot=`<button class="btn dark" id="addItem">+ מדידה</button><button class="btn pri grow" id="doneMeasure" ${n?'':'disabled'}>סיימתי למדוד ←</button>`;
-  }else if(j.stage==='measured'){
-    sec=`<div class="okbox">נמדד ${fmtDT(j.measuredAt)} · ${n} פריטים · הערכת מחיר ${ils(priceOf(j))}</div>`;
-    foot=`<button class="btn dark" id="addItem">+ מדידה</button><button class="btn pri grow" id="toFactory">שלח למפעל ←</button>`;
-  }else if(j.stage==='prep'){
-    const late=j.eta&&j.eta<TODAY();
-    sec=`<div class="panel"><dl class="kv"><dt>נשלח למפעל</dt><dd>${j.sentAt?fmtDT(j.sentAt):'—'}</dd><dt>גימור</dt><dd>${esc(j.finish)}</dd></dl>
+  const T=TT[j.type],L=stList(j),st=stIdx(j),n=(j.items||[]).length,lm=n?letterMap(j):null,inst=n?j.items.filter(i=>i.inst).length:0,done=isDone(j);
+  let top='',body='',foot='';
+  if(j.type==='measure'){
+    top=`<div class="panel">${j.place?`<span class="badge info">${esc(j.place)}</span> `:''}<span class="small">${esc(j.desc||'')}</span>${!j.place&&!j.desc?'<span class="small muted">אין תיאור</span>':''}</div>`;
+    if(j.status==='measured')top+=`<div class="okbox">נמדד ${fmtDT(j.measuredAt)} · ${n} פריטים${priceEst(j)?' · הערכת מחיר '+ils(priceEst(j)):''}</div>`;
+    if(j.status==='prep'){const late=j.eta&&j.eta<TODAY();top+=`<div class="panel"><dl class="kv"><dt>נשלח למפעל</dt><dd>${j.sentAt?fmtDT(j.sentAt):'—'}</dd><dt>גימור</dt><dd>${esc(j.finish)}</dd></dl>
       <div class="field" style="margin:10px 0 0"><label>מוכן צפוי</label><input type="date" id="eta" value="${j.eta||''}"></div>
       ${late?`<div class="warnbox" style="margin:10px 0 0">באיחור של ${agoD(at(j.eta,'12:00'))} ימים. כדאי לברר עם המפעל.</div>`:''}
-      <div class="row" style="margin-top:10px"><a class="btn sm" target="_blank" rel="noopener" href="${waLink(`מה המצב עם ${addrOf(j)}? (${n} פריטים, נשלח ${j.sentAt?fmtD(j.sentAt):''}). מתי יהיה מוכן?`)}">שאל את המפעל</a><button class="btn sm" id="resend">שלח שוב את ההזמנה</button></div></div>`;
-    foot=`<button class="btn okb grow" id="isReady">המפעל הודיע: מוכן ✓</button>`;
-  }else if(j.stage==='ready'){
-    const all=inst===n,sl=futureSlots(j);
-    sec=`<div class="panel"><div class="row"><b class="grow">הותקנו ${inst} מתוך ${n}</b>${all?'<span class="badge ok">הכל הותקן</span>':''}</div><div class="prog"><i style="width:${n?inst/n*100:0}%;background:var(--ok)"></i></div>
-      <h3>שיבוץ להתקנה</h3>${sl.length?sl.map(({k,s})=>`<div class="frow"><span class="time">${s.time}</span><span class="grow small"><b>${dayLabel(k)}</b> · ${esc(s.task)} · ${s.w.map(w=>esc(worker(w).n)).join(', ')||'רק אני'}</span><button class="btn sm" data-slot="${k}|${s.id}">עריכה</button></div>`).join(''):'<div class="small" style="color:var(--warn)">עוד לא שובץ</div>'}
-      <button class="btn sm" id="sched" style="margin-top:8px">+ שבץ יום התקנה</button></div>
-      <h2>סימון התקנה</h2>${installList(j)}
-      <h2>תמונות מההתקנה</h2><div class="panel photos">${j.photos.map(p=>`<img src="${p}" alt="">`).join('')}<button class="addph" id="addPh">📷<br>הוסף תמונה</button></div>`;
-    foot=all?`<button class="btn okb grow" id="sign">חתימת לקוח ומסירה</button>`:`<button class="btn pri grow" id="sched2">שבץ להתקנה</button>`;
-  }else if(j.stage==='bill'){
-    const P=DB.set.price,mr=meters(j.items,'railing'),mh=meters(j.items,'handrail');
-    sec=`<div class="okbox">הותקן ונחתם${j.sign?' ע״י <b>'+esc(j.sign.name)+'</b> · '+fmtDT(j.sign.ts):''}${j.sign&&j.sign.img?`<br><img src="${j.sign.img}" alt="חתימה" style="height:50px;background:#fff;border-radius:6px;margin-top:4px">`:''}</div>
-      <div class="panel"><h3 style="margin-top:0">חיוב</h3><table><tbody>
-        ${mr?`<tr><td>מעקה</td><td class="num">${mr.toFixed(1)} מ״א × ${ils(P.railing)}</td><td class="num">${ils(mr*P.railing)}</td></tr>`:''}
-        ${mh?`<tr><td>מאחז יד</td><td class="num">${mh.toFixed(1)} מ״א × ${ils(P.handrail)}</td><td class="num">${ils(mh*P.handrail)}</td></tr>`:''}
-      </tbody></table>
-      <div class="field" style="margin:10px 0 0"><label>סכום לחיוב (₪, לפני מע״מ)</label><input id="price" type="number" inputmode="decimal" value="${Math.round(priceOf(j))}"></div>
-      <div class="tiny muted" style="margin-top:6px">ההערכה לפי מחיר למטר שבהגדרות (לשונית צוות ושכר).</div></div>`;
-    foot=`<button class="btn okb grow" id="billed">הוצאתי חשבון – סגור עבודה ✓</button>`;
+      <div class="row" style="margin-top:10px"><a class="btn sm" target="_blank" rel="noopener" href="${waLink(`מה המצב עם ${addrOf(j)}? (${n} פריטים, נשלח ${j.sentAt?fmtD(j.sentAt):''}). מתי יהיה מוכן?`)}">שאל את המפעל</a><button class="btn sm" id="resend">שלח שוב את ההזמנה</button></div></div>`}
+    if(j.status==='ready')top+=`<div class="okbox">המפעל הודיע שמוכן ${j.readyAt?fmtD(j.readyAt):''}. השלב הבא: לפתוח משימת התקנה ולשבץ צוות.</div>`;
+    if(j.status==='closed'&&j.installId)top+=`<div class="okbox">עבר להתקנה: <button class="linkish" data-goto="${j.installId}">פתח את משימת ההתקנה</button></div>`;
+    body=(j.status==='open'?schedPanel(j):'')+`<h2>צילומי המקום</h2>${photoGrid(j.photos,'addPh','צלם את המקום')}`+
+      (n?(st<=2?`<h2>מה נמדד <span class="muted small">(${n})</span></h2>${byFloorHTML(j,lm,itemRow)}${processingHTML(j)}`:`<details class="panel"><summary><b>מה נמדד</b> · ${n} פריטים</summary><div style="margin-top:8px">${byFloorHTML(j,lm,itemRow)}</div></details>`)
+        :(j.status==='open'?'<h2>מה נמדד</h2><div class="empty" style="padding:10px">עדיין אין מדידות. לוחצים "+ מדידה" למטה: מעקה, מאחז יד, סולם, פרגולה ועוד, עם צילום וסקיצה.</div>':''));
+    foot={open:`<button class="btn dark" id="addItem">+ מדידה</button><button class="btn pri grow" id="doneMeasure" ${n?'':'disabled'}>סיימתי למדוד ←</button>`,
+      measured:`<button class="btn dark" id="addItem">+ מדידה</button><button class="btn pri grow" id="toFactory">שלח למפעל ←</button>`,
+      prep:`<button class="btn okb grow" id="isReady">המפעל הודיע: מוכן ✓</button>`,
+      ready:`<button class="btn pri grow" id="mkInstall">פתח משימת התקנה ←</button>`}[j.status]||'';
+  }else if(j.type==='install'){
+    const all=n&&inst===n;
+    top=`${j.fromMeasure?`<div class="note">מתוך מדידה – <button class="linkish" data-goto="${j.fromMeasure}">פתח את המדידה</button></div>`:''}${j.desc?`<div class="panel small">${esc(j.desc)}</div>`:''}`;
+    if(j.status!=='open')top+=`<div class="okbox">הותקן ${j.doneAt?fmtDT(j.doneAt):''}${j.sign?' · נחתם ע״י <b>'+esc(j.sign.name)+'</b>':' · בלי חתימת לקוח'}${j.sign&&j.sign.img?`<br><img src="${j.sign.img}" alt="חתימה" style="height:50px;background:#fff;border-radius:6px;margin-top:4px">`:''}</div>`;
+    if(j.status==='done'){const P=DB.set.price,mr=meters(j.items,'railing'),mh=meters(j.items,'handrail');
+      top+=`<div class="panel"><h3 style="margin-top:0">חיוב</h3>${mr||mh?`<table><tbody>${mr?`<tr><td>מעקה</td><td class="num">${mr.toFixed(1)} מ״א × ${ils(P.railing)}</td><td class="num">${ils(mr*P.railing)}</td></tr>`:''}${mh?`<tr><td>מאחז יד</td><td class="num">${mh.toFixed(1)} מ״א × ${ils(P.handrail)}</td><td class="num">${ils(mh*P.handrail)}</td></tr>`:''}</tbody></table>`:''}
+        <div class="field" style="margin:10px 0 0"><label>סכום לחיוב (₪, לפני מע״מ)</label><input id="price" type="number" inputmode="decimal" value="${Math.round(priceOf(j))||''}"></div></div>`}
+    if(j.status==='closed')top+=`<div class="okbox">נסגר ${j.closedAt?fmtD(j.closedAt):''} · חויב ${ils(priceOf(j))}</div>`;
+    body=schedPanel(j)+matsPanel(j)+(n?`<h2 class="row"><span class="grow">סימון התקנה</span><span class="badge ${all?'ok':''}">${inst}/${n}</span></h2>${installList(j)}`:'')+`<h2>צילום התקנה</h2>${photoGrid(j.photos,'addPh','צלם התקנה')}`;
+    foot={open:`<button class="btn okb grow" id="finish">סיימתי – הותקן ✓</button>`,done:`<button class="btn okb grow" id="billed">הוצאתי חשבון – סגור ✓</button>`}[j.status]||'';
+  }else if(j.type==='repair'){
+    top=`<div class="panel"><div class="field" style="margin:0"><label>תיאור התקלה</label><textarea id="fault" rows="3" ${done?'readonly':''}>${esc(j.fault||'')}</textarea></div></div>${j.status==='done'?`<div class="okbox">תוקן ${j.doneAt?fmtDT(j.doneAt):''}${j.fixNote?' · '+esc(j.fixNote):''}</div>`:''}`;
+    body=schedPanel(j)+`<h2>צילום התקלה</h2>${photoGrid(j.photos,'addPh','צלם את התקלה')}<h2>תיעוד התיקון</h2>${photoGrid(j.fixPhotos||(j.fixPhotos=[]),'addFix','צלם אחרי התיקון')}`;
+    foot=j.status==='open'?`<button class="btn okb grow" id="fixed">סמן תוקן ✓</button>`:'';
   }else{
-    sec=`<div class="okbox">נסגר ${j.closedAt?fmtD(j.closedAt):''} · חויב ${ils(priceOf(j))}${j.sign?' · נחתם ע״י '+esc(j.sign.name):''}</div>`;
+    top=`<div class="panel"><div class="field" style="margin:0"><label>מה צריך לעשות</label><textarea id="text" rows="3" ${done?'readonly':''}>${esc(j.text||'')}</textarea></div></div>${j.status==='done'?`<div class="okbox">בוצע ${j.doneAt?fmtDT(j.doneAt):''}</div>`:''}`;
+    body=schedPanel(j)+`<h2>תמונות / קבלות</h2>${photoGrid(j.photos,'addPh','צלם')}`;
+    foot=j.status==='open'?`<button class="btn okb grow" id="miscDone">סמן בוצע ✓</button>`:'';
   }
-  const itemsH=n?(st<=2?`<h2>מדידות <span class="muted small">(${n})</span></h2>${byFloorHTML(j,lm,itemRow)}${processingHTML(j)}`
-      :`<details class="panel"><summary><b>כל המדידות</b> · ${n} פריטים</summary><div style="margin-top:8px">${byFloorHTML(j,lm,itemRow)}</div></details>`)
-    :(st===0?'<div class="empty">עדיין אין מדידות. לוחצים "+ מדידה" למטה.</div>':'');
-  $('#sheet').innerHTML=`<div class="sheet-head"><button class="iconbtn" id="shClose" aria-label="סגור"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-      <div class="grow" style="min-width:0"><div style="font-weight:800;font-size:17px">${esc(j.addr)}</div><div class="small" style="opacity:.8">${esc(j.city)} · ${esc(j.client)}</div></div>
+  const canBack=st>0&&!(j.type==='measure'&&j.status==='closed');
+  $('#sheet').innerHTML=`<div class="sheet-head" style="box-shadow:inset 0 -3px 0 ${T.c}"><button class="iconbtn" id="shClose" aria-label="סגור"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      <div class="grow" style="min-width:0"><div class="tiny" style="opacity:.8;font-weight:700">${T.n}</div><div style="font-weight:800;font-size:17px">${esc(titleOf(j))}</div><div class="small" style="opacity:.8">${esc([j.city,j.company].filter(Boolean).join(' · '))}</div></div>
       ${n?'<button class="btn sm ghost" style="color:#fff;border-color:#4a525c" id="printBtn">תוכנית</button>':''}</div>
     <div class="sheet-body">
-      <div class="stagebar">${STAGES.map((s,k)=>`<span class="${k<st?'done':k===st?'cur':''}">${k<st?'✓ ':''}${s.n}</span>`).join('')}</div>
-      <div class="panel"><dl class="kv"><dt>לקוח</dt><dd>${esc(j.client||'—')} <span class="badge">${esc(j.kind)}</span></dd><dt>איש קשר</dt><dd>${esc(j.contact||'—')}</dd><dt>טלפון</dt><dd><span dir="ltr">${esc(j.phone||'—')}</span></dd></dl>
-        <div class="row" style="margin-top:10px"><a class="btn sm" href="${waze(j)}" target="_blank" rel="noopener">ניווט ב-Waze</a>${j.phone?`<a class="btn sm" href="tel:${esc(j.phone.replace(/[^\d+]/g,''))}">התקשר</a><a class="btn sm" target="_blank" rel="noopener" href="${waLink(`שלום ${j.contact||''}, כאן ${DB.me} מ-G.N. Metal. `,j.phone)}">וואטסאפ</a>`:''}<button class="btn sm ghost" id="editJob">עריכה</button></div></div>
-      ${sec}
-      ${itemsH}
-      <div class="field" style="margin-top:12px"><label>הערות לעבודה</label><textarea id="jNotes" rows="2" placeholder="גישה, חניה, מפתח, מנוף…">${esc(j.notes||'')}</textarea></div>
-      ${st>0&&st<5?`<button class="btn ghost sm" id="back">החזר לשלב "${STAGES[st-1].n}"</button>`:''}
+      <div class="stagebar">${L.map((s,k)=>`<span class="${k<st?'done':k===st?'cur':''}">${k<st?'✓ ':''}${s[1]}</span>`).join('')}</div>
+      ${j.addr||j.contact||j.phone?`<div class="panel"><dl class="kv">${j.addr?`<dt>מיקום</dt><dd>${esc(addrOf(j))}</dd>`:''}${j.company?`<dt>${j.type==='misc'?'חנות / חברה':'חברה'}</dt><dd>${esc(j.company)}</dd>`:''}<dt>איש קשר</dt><dd>${esc(j.contact||'—')}${j.phone?` · <span dir="ltr">${esc(j.phone)}</span>`:''}</dd></dl>
+        <div class="row" style="margin-top:10px">${j.addr?`<a class="btn sm" href="${waze(j)}" target="_blank" rel="noopener">ניווט ב-Waze</a>`:''}${j.phone?`<a class="btn sm" href="tel:${esc(j.phone.replace(/[^\d+]/g,''))}">התקשר</a><a class="btn sm" target="_blank" rel="noopener" href="${waLink(`שלום ${j.contact||''}, כאן ${DB.me} מ-G.N. Metal. `,j.phone)}">וואטסאפ</a>`:''}<button class="btn sm ghost" id="editJob">עריכה</button></div></div>`:`<div class="row" style="margin-bottom:10px"><button class="btn sm ghost" id="editJob">עריכת פרטים</button></div>`}
+      ${top}${body}
+      <div class="field" style="margin-top:12px"><label>הערות</label><textarea id="jNotes" rows="2" placeholder="גישה, חניה, מפתח, מנוף…">${esc(j.notes||'')}</textarea></div>
+      ${canBack?`<button class="btn ghost sm" id="back">החזר לשלב "${L[st-1][1]}"</button>`:''}
       <h2>היסטוריה</h2><div class="panel">${[...j.hist].reverse().map(e=>`<div class="frow"><span class="grow small">${esc(e.t)}</span><span class="tiny muted">${fmtDT(e.ts)}</span></div>`).join('')}</div>
     </div>
     ${foot?`<div class="sheet-foot">${foot}</div>`:''}`;
-  const q=s=>$('#sheet').querySelector(s),on=(s,f)=>{const x=q(s);if(x)x.onclick=f};
+  const q=s=>$('#sheet').querySelector(s),on=(s,f)=>{const x=q(s);if(x)x.onclick=f},all=s=>$('#sheet').querySelectorAll(s);
   {const c=q('.stagebar .cur'),sb=q('.stagebar');if(c&&sb)sb.scrollLeft=c.offsetLeft-(sb.clientWidth-c.offsetWidth)/2}
-  on('#shClose',closeJob);on('#printBtn',()=>printJob(j));on('#editJob',()=>jobDlg(j));
-  $('#sheet').querySelectorAll('[data-item]').forEach(b=>b.onclick=()=>itemDlg(j,+b.dataset.item));
+  on('#shClose',closeJob);on('#printBtn',()=>printJob(j));on('#editJob',()=>taskDlg(j));
+  all('[data-goto]').forEach(b=>b.onclick=()=>openJob(+b.dataset.goto));
+  all('[data-item]').forEach(b=>b.onclick=()=>itemDlg(j,+b.dataset.item));
+  all('[data-pv]').forEach(im=>im.onclick=()=>{const[id,i]=im.dataset.pv.split('|'),arr=id==='addFix'?j.fixPhotos:j.photos;
+    const bx=dlg(`<img src="${arr[+i]}" alt="" style="width:100%;border-radius:10px"><div class="row" style="margin-top:10px">${done?'':'<button class="btn crit" id="del">מחק</button>'}<button class="btn grow" id="c">סגור</button></div>`);
+    bx.querySelector('#c').onclick=closeDlg;bx.querySelector('#del')&&(bx.querySelector('#del').onclick=()=>{arr.splice(+i,1);save();closeDlg();reJob()})});
   on('#addItem',()=>itemDlg(j,null));
   q('#jNotes').onchange=e=>{j.notes=e.target.value;save()};
-  const md=()=>{j.measureAt=q('#mDate').value||null;j.measureTime=q('#mTime').value||'08:00';syncMeasureSlot(j);if(j.measureAt)addHist(j,`נקבעה מדידה ל-${fmtK(j.measureAt)} ${j.measureTime}`);save();reJob()};
-  if(q('#mDate')){q('#mDate').onchange=md;q('#mTime').onchange=md}
+  on('#addPh',()=>pickImage(f=>shrink(f,900,u=>{j.photos.push(u);save();reJob()})));
+  on('#addFix',()=>pickImage(f=>shrink(f,900,u=>{j.fixPhotos.push(u);save();reJob()})));
+  on('#sched',()=>slotDlg(defDay(),{job:j.id,task:T.n}));
   on('#doneMeasure',async()=>{const crit=checks(j).filter(c=>c.lvl==='crit').length;
     if(crit&&!await ask(`יש ${crit} בעיות חובה (מידות חסרות או לא תקינות). לסיים בכל זאת?`))return;
-    j.measuredAt=Date.now();setStage(j,'measured',`מדידה הסתיימה – ${n} פריטים`);syncMeasureSlot(j);save();reJob();toast('נשמר. השלב הבא: שליחה למפעל')});
+    j.measuredAt=Date.now();setStatus(j,'measured',`מדידה הסתיימה – ${n} פריטים`);reJob();toast('נשמר. השלב הבא: שליחה למפעל')});
   on('#toFactory',()=>sendDlg(j));on('#resend',()=>sendDlg(j));
   if(q('#eta'))q('#eta').onchange=e=>{j.eta=e.target.value;addHist(j,'מועד מוכן עודכן ל-'+fmtK(j.eta));save();reJob()};
-  on('#isReady',()=>{j.readyAt=Date.now();setStage(j,'ready','המפעל הודיע: מוכן');reJob();toast('מוכן להתקנה – אפשר לשבץ')});
-  const sched=()=>{let k=addDays(TODAY(),1);if(!hoursFor(k))k=addDays(k,1);slotDlg(k,{job:j.id,task:'התקנה'})};
-  on('#sched',sched);on('#sched2',sched);
-  $('#sheet').querySelectorAll('[data-inst]').forEach(b=>b.onclick=()=>{const i=j.items.find(x=>x.n==b.dataset.inst);i.inst=i.inst?null:Date.now();save();
-    if(j.items.every(x=>x.inst)){addHist(j,'כל הפריטים הותקנו');save();toast('הכל הותקן – אפשר להחתים את הלקוח')}reJob()});
-  $('#sheet').querySelectorAll('[data-flall]').forEach(b=>b.onclick=()=>{const f=b.dataset.flall;j.items.filter(i=>String(i.floor)===f&&!i.inst).forEach(i=>i.inst=Date.now());addHist(j,`הותקן: ${f===''?'כל הפריטים':'קומה '+f}`);save();reJob()});
-  on('#addPh',()=>pickImage(f=>shrink(f,900,u=>{j.photos.push(u);save();reJob()})));
-  on('#sign',()=>signDlg('חתימת לקוח – מסירה',`${addrOf(j)} · ${n} פריטים הותקנו`,(name,img)=>{j.sign={name,img,ts:Date.now()};j.installedAt=Date.now();setStage(j,'bill','הותקן ונחתם ע״י '+name);reJob();toast('נחתם. עבר ל"לחיוב"')},j.contact));
+  on('#isReady',()=>{j.readyAt=Date.now();setStatus(j,'ready','המפעל הודיע: מוכן');reJob();toast('מוכן – אפשר לפתוח משימת התקנה')});
+  on('#mkInstall',()=>{const nj={id:DB.seq++,type:'install',status:'open',addr:j.addr,city:j.city,company:j.company,contact:j.contact,phone:j.phone,created:Date.now(),fromMeasure:j.id,desc:j.desc||'',finish:j.finish,items:j.items.map(i=>({...JSON.parse(JSON.stringify(i)),inst:null})),photos:[],materials:defaultMats(j.items),notes:'',hist:[]};
+    addHist(nj,'המשימה נפתחה – מתוך מדידה');j.status='closed';j.installId=nj.id;addHist(j,'עבר להתקנה');DB.jobs.push(nj);save();openJob(nj.id);toast('נפתחה משימת התקנה – קבע מועד וצוות');setTimeout(()=>slotDlg(defDay(),{job:nj.id,task:'התקנה'}),200)});
+  all('[data-inst]').forEach(b=>b.onclick=()=>{const i=j.items.find(x=>x.n==b.dataset.inst);i.inst=i.inst?null:Date.now();save();if(j.items.every(x=>x.inst))toast('הכל הותקן – אפשר לסיים ולהחתים');reJob()});
+  all('[data-flall]').forEach(b=>b.onclick=()=>{const f=b.dataset.flall;j.items.filter(i=>String(i.floor)===f&&!i.inst).forEach(i=>i.inst=Date.now());addHist(j,`הותקן: ${f===''?'כל הפריטים':'קומה '+f}`);save();reJob()});
+  all('[data-mt]').forEach(c=>c.onchange=()=>{j.materials[+c.dataset.mt].ok=c.checked;save();reJob()});
+  all('[data-mdel]').forEach(b=>b.onclick=()=>{j.materials.splice(+b.dataset.mdel,1);save();reJob()});
+  all('[data-madd]').forEach(b=>b.onclick=()=>{j.materials.push({t:b.dataset.madd,ok:false});save();reJob()});
+  const madd=()=>{const t=q('#mNew').value.trim();if(!t)return;j.materials.push({t,ok:false});save();reJob()};
+  on('#mAdd',madd);if(q('#mNew'))q('#mNew').onkeydown=e=>{if(e.key==='Enter')madd()};
+  on('#finish',async()=>{
+    if(n&&inst<n){if(!await ask(`סומנו ${inst} מתוך ${n} פריטים. לסמן את כולם כמותקנים?`,{ok:'כן, הכל הותקן'}))return;j.items.forEach(i=>{if(!i.inst)i.inst=Date.now()})}
+    const fin=sg=>{if(sg)j.sign=sg;j.doneAt=Date.now();setStatus(j,'done',sg?'הותקן ונחתם ע״י '+sg.name:'הותקן');reJob();toast('הותקן. עבר ל"לחיוב"')};
+    if(await ask('להחתים את הלקוח עכשיו על המסירה?',{ok:'החתם',cancel:'בלי חתימה'}))signDlg('חתימת לקוח – מסירה',`${addrOf(j)}${n?` · ${n} פריטים`:''}`,(name,img)=>fin({name,img,ts:Date.now()}),j.contact);else fin(null)});
   if(q('#price'))q('#price').onchange=e=>{j.price=+e.target.value||0;save()};
-  on('#billed',()=>{j.price=+q('#price').value||Math.round(priceEst(j));j.closedAt=Date.now();setStage(j,'closed',`חויב ${ils(j.price)} – נסגר`);toast('העבודה נסגרה');closeJob()});
-  on('#back',async()=>{if(!await ask(`להחזיר את העבודה לשלב "${STAGES[st-1].n}"?`))return;setStage(j,STAGES[st-1].k,'הוחזר לשלב '+STAGES[st-1].n);syncMeasureSlot(j);save();reJob()});
+  on('#billed',()=>{j.price=+q('#price').value||Math.round(priceEst(j));j.closedAt=Date.now();setStatus(j,'closed',`חויב ${ils(j.price)} – נסגר`);toast('המשימה נסגרה');closeJob()});
+  if(q('#fault'))q('#fault').onchange=e=>{j.fault=e.target.value;save()};
+  if(q('#text'))q('#text').onchange=e=>{j.text=e.target.value;save()};
+  on('#fixed',async()=>{const r=await ask('מה נעשה? (לא חובה)',{input:true,ok:'סמן תוקן'});if(r===null)return;j.fixNote=r.trim();j.doneAt=Date.now();setStatus(j,'done','תוקן'+(j.fixNote?' – '+j.fixNote:''));reJob();toast(j.fixPhotos.length?'התיקון תועד':'נשמר. כדאי לצרף תמונה אחרי התיקון')});
+  on('#miscDone',()=>{j.doneAt=Date.now();setStatus(j,'done','בוצע');toast('בוצע');closeJob()});
+  on('#back',async()=>{if(!await ask(`להחזיר לשלב "${L[st-1][1]}"?`))return;setStatus(j,L[st-1][0],'הוחזר לשלב '+L[st-1][1]);reJob()});
+}
+function itemDlg(p,n){
+  const isNew=n==null,prev=p.items[p.items.length-1];
+  const def=t=>t==='railing'?{H:105,anchor:'רצפה',corners:0,infill:'מוטות אנכיים'}:t==='handrail'?{segs:2,mount:'קיר',profile:'צינור Ø42.4×2',ends:'קצה מוחזר לקיר',H:90}:{H:'',qty:1,mat:'ברזל מגולוון'};
+  const it=isNew?{n:Math.max(0,...p.items.map(i=>i.n))+1,floor:prev?prev.floor:'',apt:'',loc:prev?prev.loc:'',type:prev?prev.type:'railing',m:prev?{...prev.m,L:'',notes:''}:def('railing'),photos:[],inst:null}:JSON.parse(JSON.stringify(p.items.find(i=>i.n===n)));
+  const draw=()=>{
+    const m=it.m,f=(k,l,ph='')=>`<div class="field"><label>${l}</label><input data-m="${k}" type="number" inputmode="decimal" value="${esc(m[k]??'')}" placeholder="${ph}"></div>`;
+    const s=(k,l,o)=>`<div class="field"><label>${l}</label><select data-m="${k}">${o.map(x=>`<option ${m[k]===x?'selected':''}>${x}</option>`).join('')}</select></div>`;
+    const flds=it.type==='railing'?f('L','אורך כולל (ס״מ)')+f('H','גובה (ס״מ)','105')+s('anchor','עיגון',['רצפה','קיר','צד הרצפה'])+f('corners','מספר פינות','0')+s('infill','מילוי',['מוטות אנכיים','זכוכית','פח מחורר'])
+      :it.type==='handrail'?f('L','אורך כולל (ס״מ)')+f('segs','מקטעים / גרמים','2')+s('mount','התקנה',['קיר','על מעקה','עמודונים ברצפה'])+s('profile','פרופיל',['צינור Ø42.4×2','צינור Ø48.3×2','פלטה 50×10'])+s('ends','סיום קצה',['קצה מוחזר לקיר','פקק','סיום מעוגל'])+f('H','גובה מעל אף המדרגה','90')
+      :f('L','אורך / רוחב (ס״מ)')+f('H','גובה (ס״מ)')+f('qty','כמות','1')+s('mat','חומר',['ברזל מגולוון','ברזל צבוע','נירוסטה','אלומיניום']);
+    const b=dlg(`<h2 style="margin:0 0 10px">${isNew?'מדידה חדשה':'פריט '+it.n} <span class="muted small">· ${esc(titleOf(p))}</span></h2>
+      <div class="chipset" id="tp">${Object.entries(TYPES).map(([k,t])=>`<button data-t="${k}" class="chip ${it.type===k?'on':''}">${t.n}</button>`).join('')}</div>
+      ${it.type==='other'?`<div class="field"><label>מה זה</label><input data-m="name" value="${esc(m.name||'')}" placeholder="שער, גדר, מדף…"></div>`:''}
+      <div class="grid3"><div class="field"><label>קומה</label><input id="iF" type="number" inputmode="numeric" value="${esc(it.floor)}"></div>
+        <div class="field"><label>דירה</label><input id="iA" value="${esc(it.apt)}"></div>
+        <div class="field"><label>מיקום</label><input id="iL" value="${esc(it.loc)}"></div></div>
+      <div class="chipset">${[...LOCS,'חצר','כניסה'].map(l=>`<button class="chip sm ${it.loc===l?'on':''}" data-loc="${l}">${l}</button>`).join('')}</div>
+      <div class="grid2">${flds}</div>
+      <div class="field"><label>הערות</label><textarea data-m="notes" rows="2" placeholder="אבן לא גמורה, צנרת בקיר…">${esc(m.notes||'')}</textarea></div>
+      <div class="photos" style="margin-bottom:12px">${it.photos.map((ph,k)=>`<img src="${ph}" data-iph="${k}" alt="">`).join('')}
+        <button class="addph" id="cam">📷<br>צלם וסמן מידות</button><button class="addph" id="sk">✏️<br>צרף סקיצה</button></div>
+      <div id="live" class="small" style="margin-bottom:10px"></div>
+      <div class="row">${isNew?'':'<button class="btn crit" id="del">מחק</button>'}<button class="btn" id="c">ביטול</button><span class="grow"></span>
+        ${isNew?'<button class="btn" id="saveNext">שמור והבא</button>':''}<button class="btn pri" id="save">שמור</button></div>`);
+    const sync=()=>{it.floor=b.querySelector('#iF').value;it.apt=b.querySelector('#iA').value.trim();it.loc=b.querySelector('#iL').value.trim();b.querySelectorAll('[data-m]').forEach(x=>{it.m[x.dataset.m]=x.value})};
+    const live=()=>{sync();const kg=kgOf(it),warn=[];if(it.type==='railing'&&it.m.H&&+it.m.H<105)warn.push('גובה מתחת ל-105');
+      b.querySelector('#live').innerHTML=(kg?`<span class="badge">≈ ${kg.toFixed(1)} ק״ג</span> `:'')+warn.map(w=>`<span class="badge crit">${w}</span>`).join(' ');
+      b.querySelector('[data-m="H"]')?.classList.toggle('bad',warn.length>0)};
+    b.oninput=live;live();
+    b.querySelector('#tp').onclick=e=>{const x=e.target.closest('[data-t]');if(!x)return;sync();it.type=x.dataset.t;it.m={L:it.m.L,...def(it.type),notes:it.m.notes};if(it.type==='handrail'&&!/מדרגות|מסדרון|רמפה/.test(it.loc))it.loc='חדר מדרגות';draw()};
+    b.querySelectorAll('[data-loc]').forEach(x=>x.onclick=()=>{sync();it.loc=x.dataset.loc;draw()});
+    b.querySelector('#cam').onclick=()=>{sync();pickImage(f=>openEditor(f,url=>{it.photos.push(url);draw()}))};
+    b.querySelector('#sk').onclick=()=>{sync();openEditor(null,url=>{it.photos.push(url);draw()})};
+    b.querySelectorAll('[data-iph]').forEach(x=>x.onclick=async()=>{if(await ask('למחוק את התמונה?',{ok:'מחק',danger:true})){sync();it.photos.splice(+x.dataset.iph,1);draw()}});
+    b.querySelector('#c').onclick=closeDlg;
+    const commit=()=>{sync();if(!+it.m.L&&!+it.m.H){toast('חסרה מידה');b.querySelector('[data-m="L"]').focus();return false}
+      it.floor=it.floor===''?'':+it.floor;const k=p.items.findIndex(i=>i.n===it.n);if(k>=0)p.items[k]=it;else p.items.push(it);save();return true};
+    b.querySelector('#save').onclick=()=>{if(!commit())return;closeDlg();rePlan();toast(`פריט ${it.n} נשמר`)};
+    b.querySelector('#saveNext')&&(b.querySelector('#saveNext').onclick=()=>{if(!commit())return;rePlan();toast(`פריט ${it.n} נשמר`);itemDlg(p,null)});
+    b.querySelector('#del')&&(b.querySelector('#del').onclick=async()=>{if(!await ask('למחוק את הפריט?',{ok:'מחק',danger:true}))return;p.items=p.items.filter(i=>i.n!==it.n);save();closeDlg();rePlan()});
+    if(isNew)setTimeout(()=>b.querySelector('[data-m="L"]')?.focus(),60);
+  };
+  draw();
 }
 function factoryText(j){
-  const G=groupsOf(j);
-  return[`G.N. Metal – הזמנה לייצור`,`כתובת: ${addrOf(j)}`,`לקוח: ${j.client}`,`גימור: ${j.finish}`,j.eta?`מוכן עד: ${fmtK(j.eta)}`:'','',`טיפוסים:`,...G.map(g=>`${g.letter} – ${g.desc} ×${g.items.length}`),'',
-    `סה״כ ${j.items.length} פריטים: `+[meters(j.items,'railing')&&meters(j.items,'railing').toFixed(1)+' מ״א מעקה',meters(j.items,'handrail')&&meters(j.items,'handrail').toFixed(1)+' מ״א מאחז יד'].filter(Boolean).join(', '),j.notes?'הערות: '+j.notes:'',`נמדד ע״י ${DB.me}, ${fmtD(j.measuredAt||Date.now())}`].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
+  const G=groupsOf(j),mr=meters(j.items,'railing'),mh=meters(j.items,'handrail');
+  return[`G.N. Metal – הזמנה לייצור`,`מיקום: ${addrOf(j)}`,j.company?`חברה: ${j.company}`:'',`גימור: ${j.finish}`,j.eta?`מוכן עד: ${fmtK(j.eta)}`:'','',`טיפוסים:`,...G.map(g=>`${g.letter} – ${g.desc} ×${g.items.length}`),'',
+    `סה״כ ${j.items.length} פריטים`+(mr||mh?': '+[mr&&mr.toFixed(1)+' מ״א מעקה',mh&&mh.toFixed(1)+' מ״א מאחז יד'].filter(Boolean).join(', '):''),j.notes?'הערות: '+j.notes:'',`נמדד ע״י ${DB.me}, ${fmtD(j.measuredAt||Date.now())}`].filter((x,i,a)=>x!==''||a[i-1]!=='').join('\n');
 }
 function sendDlg(j){
-  const again=j.stage!=='measured';
+  const again=j.status!=='measured';
   const b=dlg(`<h2 style="margin-top:0">${again?'שליחה חוזרת למפעל':'שליחה למפעל'}</h2>
     <div class="grid2"><div class="field"><label>גימור</label><select id="fin">${FINISH.map(o=>`<option ${o===j.finish?'selected':''}>${o}</option>`).join('')}</select></div><div class="field"><label>מוכן עד</label><input type="date" id="eta" value="${j.eta||addDays(TODAY(),10)}"></div></div>
     <div class="field"><label>ההודעה למפעל</label><textarea id="txt" rows="9" readonly style="font-size:13px"></textarea></div>
@@ -755,7 +854,7 @@ function sendDlg(j){
     <div class="row" style="margin-top:8px"><button class="btn" id="c">ביטול</button><button class="btn grow" id="mark">${again?'סגור':'שלחתי בדרך אחרת – סמן כנשלח'}</button></div>`);
   const v=s=>b.querySelector(s);
   const upd=()=>{j.finish=v('#fin').value;j.eta=v('#eta').value;const t=factoryText(j);v('#txt').value=t;v('#wa').href=waLink(t)};upd();b.onchange=upd;
-  const mark=()=>{upd();if(j.stage==='measured'){j.sentAt=Date.now();setStage(j,'prep','נשלח למפעל · מוכן עד '+fmtK(j.eta));toast('סומן כנשלח למפעל')}else{addHist(j,'ההזמנה נשלחה שוב למפעל');save()}closeDlg();reJob()};
+  const mark=()=>{upd();if(j.status==='measured'){j.sentAt=Date.now();setStatus(j,'prep','נשלח למפעל · מוכן עד '+fmtK(j.eta));toast('סומן כנשלח למפעל')}else{addHist(j,'ההזמנה נשלחה שוב למפעל');save()}closeDlg();reJob()};
   v('#wa').onclick=()=>setTimeout(mark,400);
   v('#cp').onclick=()=>copyText(v('#txt').value,'הודעה למפעל','ההודעה הועתקה');
   v('#pr').onclick=()=>printJob(j);
@@ -763,86 +862,108 @@ function sendDlg(j){
 }
 function printJob(j){
   const G=groupsOf(j),lm=letterMap(j);
-  showDoc(`<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>תוכנית עבודה – ${esc(j.addr)}</title><style>
+  showDoc(`<!DOCTYPE html><html dir="rtl" lang="he"><head><meta charset="utf-8"><title>${TT[j.type].n} – ${esc(titleOf(j))}</title><style>
   body{font-family:system-ui,Arial;margin:12mm;color:#111;font-size:11pt}header{display:flex;align-items:center;gap:12px;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:10px}header img{height:16mm}h1{margin:0;font-size:17pt}h2{font-size:12pt;margin:14px 0 6px;border-bottom:1px solid #999}
   table{width:100%;border-collapse:collapse;font-size:10pt}th,td{border:1px solid #bbb;padding:4px 6px;text-align:right}th{background:#eee}.L{font-weight:800;text-align:center}.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.ph img{width:100%;border:1px solid #ccc}.meta td{border:0;padding:2px 6px}
-  </style></head><body><header><img src="logo-dark.png" alt="G.N. Metal"><div style="flex:1"><h1>${esc(j.addr)}</h1><div>${esc(j.city)} · ${esc(j.client)}${j.contact?' · '+esc(j.contact):''} ${esc(j.phone||'')}</div></div><div>${fmtDT(Date.now())}</div></header>
-  <table class="meta"><tr><td><b>נמדד:</b> ${esc(DB.me)} ${j.measuredAt?fmtD(j.measuredAt):''}</td><td><b>גימור:</b> ${esc(j.finish)}</td><td><b>מוכן עד:</b> ${j.eta?fmtK(j.eta):'—'}</td></tr>${j.notes?`<tr><td colspan="3"><b>הערות:</b> ${esc(j.notes)}</td></tr>`:''}</table>
+  </style></head><body><header><img src="logo-dark.png" alt="G.N. Metal"><div style="flex:1"><h1>${TT[j.type].n}: ${esc(titleOf(j))}</h1><div>${esc(j.city)} · ${esc(j.company)}${j.contact?' · '+esc(j.contact):''} ${esc(j.phone||'')}</div></div><div>${fmtDT(Date.now())}</div></header>
+  <table class="meta"><tr><td><b>נמדד:</b> ${esc(DB.me)} ${j.measuredAt?fmtD(j.measuredAt):''}</td><td><b>גימור:</b> ${esc(j.finish||'')}</td><td><b>מוכן עד:</b> ${j.eta?fmtK(j.eta):'—'}</td></tr>${j.notes||j.desc?`<tr><td colspan="3"><b>הערות:</b> ${esc([j.desc,j.notes].filter(Boolean).join(' · '))}</td></tr>`:''}</table>
   <h2>טיפוסים</h2><table><tr><th>טיפוס</th><th>תיאור</th><th>כמות</th></tr>${G.map(g=>`<tr><td class="L">${g.letter}</td><td>${esc(g.desc)}</td><td>${g.items.length}</td></tr>`).join('')}</table>
-  <h2>רשימת חומר</h2>${matTable(j.items).replace(/class="[^"]*"/g,'')}
-  <h2>רשימת פריטים</h2><table><tr><th>#</th><th>טיפוס</th><th>קומה</th><th>דירה</th><th>מיקום</th><th>מידות</th><th>הערות</th><th>הותקן</th></tr>${j.items.map(i=>`<tr><td>${i.n}</td><td class="L">${lm[i.n]}</td><td>${esc(i.floor)}</td><td>${esc(i.apt)}</td><td>${esc(i.loc)}</td><td>${dims(i)}</td><td>${esc(i.m.notes||'')}</td><td>${i.inst?fmtD(i.inst):''}</td></tr>`).join('')}</table>
+  ${matList(j.items).rows.length?`<h2>רשימת חומר</h2>${matTable(j.items).replace(/class="[^"]*"/g,'')}`:''}
+  <h2>רשימת פריטים</h2><table><tr><th>#</th><th>טיפוס</th><th>פריט</th><th>קומה</th><th>דירה</th><th>מיקום</th><th>מידות</th><th>הערות</th><th>הותקן</th></tr>${j.items.map(i=>`<tr><td>${i.n}</td><td class="L">${lm[i.n]}</td><td>${TYPES[i.type].n}</td><td>${esc(i.floor)}</td><td>${esc(i.apt)}</td><td>${esc(i.loc)}</td><td>${dims(i)}</td><td>${esc(i.m.notes||'')}</td><td>${i.inst?fmtD(i.inst):''}</td></tr>`).join('')}</table>
   ${j.items.some(i=>i.photos.length)?`<h2>סקיצות מהשטח</h2><div class="ph">${j.items.flatMap(i=>i.photos.map(ph=>`<div><img src="${ph}"><div>פריט ${i.n}</div></div>`)).join('')}</div>`:''}
   </body></html>`);
 }
 
 /* ===================== DAY: plan + attendance ===================== */
-function clientMsg(s,k,j){const dl=dayLabel(k);return`שלום ${j.contact||''}, כאן ${DB.me} מ-G.N. Metal. ${dl==='היום'||dl==='מחר'?dl:'ביום '+dayName(k)+' '+fmtK(k)} בשעה ${s.time} נגיע ל${s.task==='התקנה'?'התקנה':s.task==='מדידה'?'מדידה':s.task} ב${j.addr}. נא לדאוג לגישה ולמקום פנוי. תודה!`}
+function clientMsg(s,k,j){const dl=dayLabel(k);return`שלום ${j.contact||''}, כאן ${DB.me} מ-G.N. Metal. ${dl==='היום'||dl==='מחר'?dl:'ביום '+dayName(k)+' '+fmtK(k)} בשעה ${s.time} נגיע ל${s.task==='התקנה'?'התקנה':s.task==='מדידה'?'מדידה':s.task==='תיקון'?'תיקון':s.task} ב${j.addr}. נא לדאוג לגישה ולמקום פנוי. תודה!`}
 function teamMsg(k){const sl=[...dayR(k).slots].sort((a,b)=>a.time.localeCompare(b.time));
-  return[`תוכנית עבודה – ${dayLabel(k)} ${fmtK(k)}`,...sl.map(s=>`${s.time} ${s.task} – ${s.job?addrOf(job(s.job)):(s.place||'')}${s.w.length?': '+s.w.map(w=>worker(w).n).join(', '):''}${s.note?' ('+s.note+')':''}`)].join('\n')}
+  return[`תוכנית עבודה – ${dayLabel(k)} ${fmtK(k)}`,...sl.map(s=>{const j=s.job&&job(s.job);return`${s.time} ${s.task} – ${j?addrOf(j)+(j.type==='misc'&&j.text?' ('+j.text+')':''):(s.place||'')}${s.w.length?': '+s.w.map(w=>worker(w).n).join(', '):''}${s.note?' – '+s.note:''}`})].join('\n')}
+function crewPhoto(k,sid,kind){
+  pickImage(f=>shrink(f,640,u=>{
+    const rec={ts:Date.now(),ph:u};let fin=false;
+    const done=()=>{if(fin)return;fin=true;const s=dayW(k).slots.find(x=>x.id===sid);if(!s)return;s[kind==='in'?'cin':'cout']=rec;save();render();toast(`${kind==='in'?'כניסה':'יציאה'} נרשמה ${hm(rec.ts)}${rec.lat?' עם מיקום':' (בלי מיקום)'}`)};
+    if(!navigator.geolocation)return done();
+    toast('מאתר מיקום…');setTimeout(done,9000);
+    try{navigator.geolocation.getCurrentPosition(p=>{rec.lat=+p.coords.latitude.toFixed(5);rec.lng=+p.coords.longitude.toFixed(5);rec.acc=Math.round(p.coords.accuracy);done()},done,{enableHighAccuracy:true,timeout:8000,maximumAge:60000})}catch(e){done()}
+  }));
+}
+function viewCrewPhoto(k,sid,kind){
+  const s=dayR(k).slots.find(x=>x.id===sid);if(!s)return;const r=s[kind==='in'?'cin':'cout'];if(!r)return;
+  const b=dlg(`<h2 style="margin-top:0">${kind==='in'?'כניסה':'יציאה'} · ${dayLabel(k)} ${hm(r.ts)}</h2>
+    ${r.ph?`<img src="${r.ph}" alt="צילום הצוות" style="width:100%;border-radius:10px">`:'<div class="note">נרשם בלי תמונה</div>'}
+    <div class="small" style="margin:8px 0">${s.w.map(w=>esc(worker(w).n)).join(', ')} · ${esc(s.task)}</div>
+    ${r.lat?`<a class="btn sm" href="${mapLink(r)}" target="_blank" rel="noopener">📍 המיקום במפה (דיוק ${r.acc||'?'} מ׳)</a>`:'<div class="small muted">אין מיקום</div>'}
+    <div class="row" style="margin-top:12px">${k===TODAY()?'<button class="btn crit" id="del">מחק וצלם מחדש</button>':''}<button class="btn grow" id="c">סגור</button></div>`);
+  b.querySelector('#c').onclick=closeDlg;
+  b.querySelector('#del')&&(b.querySelector('#del').onclick=()=>{delete s[kind==='in'?'cin':'cout'];save();closeDlg();render()});
+}
 function slotCard(s,k){
-  const j=s.job?job(s.job):null,sg=j&&stg(j.stage);
-  return`<div class="panel"><div class="row"><span class="time">${esc(s.time)}</span><b class="grow">${esc(s.task)}</b><button class="btn sm" data-slot="${k}|${s.id}">עריכה</button></div>
-    <div style="margin:8px 0 6px">${j?`<button class="linkish" data-job="${j.id}">${esc(addrOf(j))}</button> <span class="badge" style="background:${sg.c}1f;color:${sg.c}">${sg.n}</span>`:`<span class="muted">${esc(s.place||'ללא כתובת')}</span>`}</div>
+  const j=s.job?job(s.job):null,T=j?TT[j.type]:null,t=TODAY();
+  const chip=(r,lbl,kind)=>r?`<button class="phchip" data-ph="${k}|${s.id}|${kind}">${r.ph?`<img src="${r.ph}" alt="">`:''}<span>${lbl} ${hm(r.ts)}${r.lat?' 📍':''}</span></button>`:'';
+  const canPh=k===t&&s.w.length;
+  const phRow=s.w.length&&k<=t?`<div class="row" style="margin-top:8px">${chip(s.cin,'כניסה','in')||(canPh?`<button class="btn sm" data-cp="${k}|${s.id}|in">📷 צילום צוות – כניסה</button>`:'<span class="tiny muted">אין צילום כניסה</span>')}${chip(s.cout,'יציאה','out')||(canPh&&s.cin?`<button class="btn sm" data-cp="${k}|${s.id}|out">📷 יציאה</button>`:'')}</div>`:'';
+  return`<div class="panel" style="border-inline-start:4px solid ${T?T.c:'var(--line)'}"><div class="row"><span class="time">${esc(s.time)}</span><b class="grow">${esc(s.task)}</b><button class="btn sm" data-slot="${k}|${s.id}">עריכה</button></div>
+    <div style="margin:8px 0 6px">${j?`<button class="linkish" data-job="${j.id}">${esc(addrOf(j))}</button>${j.type==='misc'&&j.text&&j.addr?`<div class="small">${esc(j.text)}</div>`:''}`:`<span class="muted">${esc(s.place||'ללא כתובת')}</span>`}</div>
     <div class="chipset" style="margin:0 0 4px">${s.w.map(w=>`<span class="chip sm on">${esc(worker(w).n)}</span>`).join('')||'<span class="small muted">רק אני</span>'}</div>
     ${s.note?`<div class="small muted">${esc(s.note)}</div>`:''}
-    ${j?`<div class="row" style="margin-top:8px"><a class="btn sm" href="${waze(j)}" target="_blank" rel="noopener">ניווט</a>${j.phone?`<a class="btn sm" target="_blank" rel="noopener" href="${waLink(clientMsg(s,k,j),j.phone)}">הודע ללקוח</a>`:''}</div>`:''}</div>`;
+    ${j&&j.addr&&k>=t?`<div class="row" style="margin-top:8px"><a class="btn sm" href="${waze(j)}" target="_blank" rel="noopener">ניווט</a>${j.phone?`<a class="btn sm" target="_blank" rel="noopener" href="${waLink(clientMsg(s,k,j),j.phone)}">הודע ללקוח</a>`:''}</div>`:''}
+    ${phRow}</div>`;
 }
 function attRow(w,a){
-  const st=!a?{t:'לא שובץ',c:''}:a.st==='absent'?{t:a.reason||'לא עבד',c:'crit'}:{t:`${a.in}–${a.out} · ${fmtH(hrsOf(a))} ש׳`,c:a.auto?'':'info'};
-  const where=a&&a.slot?a.slot.task+' · '+(a.slot.job?(job(a.slot.job)||{}).addr||'':a.slot.place||''):(a&&!a.auto&&a.note?a.note:'');
-  return`<button class="arow" data-att="${w.id}"><span class="ini">${esc(w.n[0])}</span><span class="grow" style="min-width:0"><b>${esc(w.n)}</b> <span class="muted small">${esc(w.role)}</span><span class="tiny muted ell">${esc(where)}</span></span><span class="badge ${st.c}">${esc(st.t)}</span></button>`;
+  const st=!a?{t:'לא שובץ',c:''}:a.st==='absent'?{t:a.reason||'לא עבד',c:'crit'}:{t:`${a.in}–${a.out} · ${fmtH(hrsOf(a))} ש׳`,c:a.auto?(a.ph?'ok':''):'info'};
+  const where=a&&a.slot?a.slot.task+' · '+(a.slot.job?titleOf(job(a.slot.job)||{type:'misc'}):a.slot.place||''):(a&&!a.auto&&a.note?a.note:'');
+  return`<button class="arow" data-att="${w.id}"><span class="ini">${esc(w.n[0])}</span><span class="grow" style="min-width:0"><b>${esc(w.n)}</b> <span class="muted small">${esc(w.role)}</span><span class="tiny muted ell">${a&&a.ph?'📷 ':''}${esc(where)}</span></span><span class="badge ${st.c}">${esc(st.t)}</span></button>`;
 }
 function renderDay(){
   const k=S.day,t=TODAY(),d=dayR(k),hrs=hoursFor(k),past=k<=t;
   const slots=[...d.slots].sort((a,b)=>a.time.localeCompare(b.time));
-  let prevK=null;for(let n=1;n<8;n++){const x=addDays(k,-n);if(dayR(x).slots.some(s=>!s.auto)){prevK=x;break}}
+  let prevK=null;for(let n=1;n<8;n++){const x=addDays(k,-n);if(dayR(x).slots.length){prevK=x;break}}
   let h=`<div class="daynav"><button class="btn" id="dPrev" aria-label="יום קודם">→</button><div class="lbl">${dayLabel(k)}<div class="small muted" style="font-weight:400">${dayName(k)} ${fmtK(k)}${hrs?` · ${hrs[0]}–${hrs[1]}`:''}</div></div><button class="btn" id="dNext" aria-label="יום הבא">←</button></div>
     ${k!==t?'<button class="btn sm block" id="dToday" style="margin:-4px 0 10px">חזרה להיום</button>':''}
     ${!hrs?'<div class="note">שבת – אין עבודה.</div>':''}
     <h2>תוכנית העבודה</h2>
     ${slots.map(s=>slotCard(s,k)).join('')||'<div class="empty" style="padding:12px">אין משימות ביום הזה</div>'}
-    <div class="row" style="margin:6px 0 4px"><button class="btn pri grow" id="addSlot">+ משימה</button>${!slots.some(s=>!s.auto)&&prevK?`<button class="btn" id="copyPrev">העתק מ${dayLabel(prevK)}</button>`:''}${slots.length?`<a class="btn" target="_blank" rel="noopener" href="${waLink(teamMsg(k))}">שלח לצוות</a>`:''}</div>`;
+    <div class="row" style="margin:6px 0 4px"><button class="btn pri grow" id="addSlot">+ לשבץ</button>${!slots.length&&prevK?`<button class="btn" id="copyPrev">העתק מ${dayLabel(prevK)}</button>`:''}${slots.length?`<a class="btn" target="_blank" rel="noopener" href="${waLink(teamMsg(k))}">שלח לצוות</a>`:''}</div>`;
   if(hrs&&past){
     const rows=DB.workers.filter(w=>w.active).map(w=>({w,a:attOf(k,w.id)})),pres=rows.filter(r=>r.a&&r.a.st!=='absent').length;
     h+=`<h2 class="row"><span class="grow">נוכחות · ${pres} עבדו</span>${d.conf?`<span class="badge ok">אושר ${hm(d.conf)}</span>`:'<span class="badge warn">לא אושר</span>'}</h2>
-      <div class="note" style="margin-bottom:8px">מי ששובץ למשימה מסומן "עבד" בשעות הרגילות. משנים רק חריגים: היעדרות, איחור, שעות נוספות.</div>
+      <div class="note" style="margin-bottom:8px">מי ששובץ מסומן "עבד". <b>צילום הצוות באתר</b> (בכרטיס המשימה למעלה) רושם את שעת הכניסה והיציאה עם מיקום. משנים רק חריגים.</div>
       <div class="panel" style="padding:2px 12px">${rows.map(({w,a})=>attRow(w,a)).join('')}</div>
       ${d.conf?'<button class="btn ghost sm" id="unconf">בטל אישור ותקן</button>':`<button class="btn okb block" id="conf" style="min-height:54px;font-size:16px">אשר נוכחות ${k===t?'להיום':'ל'+dayLabel(k)} ✓</button>`}`;
-  }else if(hrs)h+=`<div class="note" style="margin-top:12px">הנוכחות תתמלא לבד לפי השיבוץ. בסוף היום רק מאשרים.</div>`;
+  }else if(hrs)h+=`<div class="note" style="margin-top:12px">הנוכחות תתמלא לפי השיבוץ וצילום הצוות באתר. בסוף היום רק מאשרים.</div>`;
   $('#view').innerHTML=h;
   const on=(s,f)=>{const x=$('#view').querySelector(s);if(x)x.onclick=f};
   on('#dPrev',()=>{S.day=addDays(k,-1);renderDay()});on('#dNext',()=>{S.day=addDays(k,1);renderDay()});on('#dToday',()=>{S.day=t;renderDay()});
   on('#addSlot',()=>slotDlg(k,{}));
-  on('#copyPrev',()=>{dayW(k).slots.push(...dayR(prevK).slots.filter(s=>!s.auto&&(!s.job||['ready','measure'].includes((job(s.job)||{}).stage))).map(s=>({...JSON.parse(JSON.stringify(s)),id:uid()})));save();render();toast('התוכנית הועתקה – אפשר לשנות')});
+  on('#copyPrev',()=>{dayW(k).slots.push(...dayR(prevK).slots.filter(s=>!s.job||!isDone(job(s.job)||{status:'closed'})).map(s=>{const c=JSON.parse(JSON.stringify(s));delete c.cin;delete c.cout;c.id=uid();return c}));save();render();toast('התוכנית הועתקה – אפשר לשנות')});
   on('#conf',()=>{dayW(k).conf=Date.now();save();render();toast(`הנוכחות ${k===t?'של היום':'ל'+dayLabel(k)} אושרה`)});
   on('#unconf',()=>{dayW(k).conf=null;save();render()});
 }
 function slotDlg(k,o){
   const ex=o.slotId?dayR(k).slots.find(x=>x.id===o.slotId):null,isNew=!ex;
   const s=ex?JSON.parse(JSON.stringify(ex)):{id:uid(),time:o.task==='מדידה'?'08:00':(hoursFor(k)||DB.set.wk)[0],task:o.task||'התקנה',job:o.job??null,place:'',w:[],note:''};
-  let dk=k;const jobsA=DB.jobs.filter(j=>j.stage!=='closed'||j.id===s.job).sort((a,b)=>sIdx(b.stage)-sIdx(a.stage));
+  let dk=k;const jobsA=DB.jobs.filter(j=>!isDone(j)||j.id===s.job).sort((a,b)=>a.type.localeCompare(b.type));
   const b=dlg('');
   const grab=()=>{const v=x=>b.querySelector(x);dk=v('#sD').value||dk;s.time=v('#sT').value||s.time;s.job=v('#sJ').value?+v('#sJ').value:null;if(v('#sP'))s.place=v('#sP').value;s.note=v('#sN').value;s.w=[...b.querySelectorAll('[data-w]:checked')].map(x=>x.dataset.w)};
   const draw=()=>{
     const busy={};dayR(dk).slots.forEach(x=>{if(x.id!==s.id)x.w.forEach(w=>busy[w]=x)});
-    b.innerHTML=`<h2 style="margin-top:0">${isNew?'משימה חדשה':'עריכת משימה'}</h2>
+    b.innerHTML=`<h2 style="margin-top:0">${isNew?'שיבוץ ביומן':'עריכת שיבוץ'}</h2>
       <div class="grid2"><div class="field"><label>תאריך</label><input type="date" id="sD" value="${dk}"></div><div class="field"><label>שעה</label><input type="time" id="sT" value="${esc(s.time)}"></div></div>
-      <div class="chipset" id="sK">${TASKS.map(x=>`<button class="chip ${s.task===x?'on':''}" data-t="${x}">${x}</button>`).join('')}</div>
-      <div class="field"><label>עבודה / כתובת</label><select id="sJ"><option value="">ללא כתובת (מפעל / אחר)</option>${jobsA.map(j=>`<option value="${j.id}" ${s.job==j.id?'selected':''}>${esc(j.addr)}, ${esc(j.city)} · ${stg(j.stage).n}</option>`).join('')}</select></div>
+      <div class="field"><label>משימה</label><select id="sJ"><option value="">ללא משימה (מפעל / אחר)</option>${jobsA.map(j=>`<option value="${j.id}" ${s.job==j.id?'selected':''}>${TT[j.type].n} · ${esc(titleOf(j))}${j.city?', '+esc(j.city):''}</option>`).join('')}</select></div>
+      <div class="chipset" id="sK">${SLOT_TASKS.map(x=>`<button class="chip sm ${s.task===x?'on':''}" data-t="${x}">${x}</button>`).join('')}</div>
       ${s.job?'':`<div class="field"><label>מקום</label><input id="sP" value="${esc(s.place||'')}" placeholder="מפעל G.N."></div>`}
-      <div class="field" style="margin-bottom:0"><label>מי יוצא</label></div>
-      ${DB.workers.filter(w=>w.active).map(w=>`<label class="check"><input type="checkbox" data-w="${w.id}" ${s.w.includes(w.id)?'checked':''}><span class="grow"><b>${esc(w.n)}</b> <span class="muted small">${esc(w.role)}</span>${busy[w.id]?`<br><span class="tiny" style="color:var(--warn)">כבר משובץ: ${esc(busy[w.id].task)}${busy[w.id].job?' · '+esc((job(busy[w.id].job)||{}).addr||''):''}</span>`:''}</span></label>`).join('')}
+      <div class="field" style="margin-bottom:0"><label>מי משובץ</label></div>
+      ${DB.workers.filter(w=>w.active).map(w=>`<label class="check"><input type="checkbox" data-w="${w.id}" ${s.w.includes(w.id)?'checked':''}><span class="grow"><b>${esc(w.n)}</b> <span class="muted small">${esc(w.role)}</span>${busy[w.id]?`<br><span class="tiny" style="color:var(--warn)">כבר משובץ: ${esc(busy[w.id].task)}${busy[w.id].job?' · '+esc(titleOf(job(busy[w.id].job)||{type:'misc'})):''}</span>`:''}</span></label>`).join('')}
       <div class="field" style="margin-top:10px"><label>הערה לצוות</label><input id="sN" value="${esc(s.note||'')}" placeholder="להביא מקדחה יהלום, לסיים קומה 5…"></div>
       <div class="row">${isNew?'':'<button class="btn crit" id="del">מחק</button>'}<button class="btn" id="c">ביטול</button><button class="btn pri grow" id="ok">שמור</button></div>`;
     b.querySelector('#sK').onclick=e=>{const x=e.target.closest('[data-t]');if(!x)return;grab();s.task=x.dataset.t;draw()};
-    b.querySelector('#sJ').onchange=()=>{grab();draw()};b.querySelector('#sD').onchange=()=>{grab();draw()};
+    b.querySelector('#sJ').onchange=()=>{grab();const j=s.job&&job(s.job);if(j)s.task=TT[j.type].n;draw()};b.querySelector('#sD').onchange=()=>{grab();draw()};
     b.querySelector('#c').onclick=closeDlg;
     const rm=()=>{if(DB.days[k])DB.days[k].slots=DB.days[k].slots.filter(x=>x.id!==s.id)};
-    b.querySelector('#ok').onclick=()=>{grab();rm();delete s.auto;dayW(dk).slots.push(s);
-      const j=s.job&&job(s.job);if(j&&s.task==='מדידה'&&j.stage==='measure'){j.measureAt=dk;j.measureTime=s.time;syncMeasureSlot(j)}
-      if(j)addHist(j,`שובץ: ${s.task} ${dayLabel(dk)} ${s.time}${s.w.length?' · '+s.w.map(w=>worker(w).n).join(', '):''}`);
+    b.querySelector('#ok').onclick=()=>{grab();rm();dayW(dk).slots.push(s);
+      const j=s.job&&job(s.job);if(j)addHist(j,`שובץ: ${s.task} ${dayLabel(dk)} ${s.time}${s.w.length?' · '+s.w.map(w=>worker(w).n).join(', '):''}`);
       save();closeDlg();if(!S.open)S.day=dk;rePlan();toast('נשמר ביומן')};
-    b.querySelector('#del')&&(b.querySelector('#del').onclick=async()=>{if(!await ask('למחוק את המשימה?',{ok:'מחק',danger:true}))return;rm();save();closeDlg();rePlan()});
+    b.querySelector('#del')&&(b.querySelector('#del').onclick=async()=>{if(!await ask('למחוק את השיבוץ?',{ok:'מחק',danger:true}))return;rm();save();closeDlg();rePlan()});
   };
   draw();
 }
@@ -853,7 +974,7 @@ function attDlg(k,wid){
   const grab=()=>{const v=x=>b.querySelector(x);if(v('#aI')){a.in=v('#aI').value||a.in;a.out=v('#aO').value||a.out}a.note=v('#aN').value};
   const draw=()=>{
     b.innerHTML=`<h2 style="margin-top:0">${esc(w.n)} · ${dayLabel(k)}</h2>
-      ${cur&&cur.slot?`<div class="small muted" style="margin:-6px 0 10px">שובץ: ${esc(cur.slot.task)}${cur.slot.job?' · '+esc((job(cur.slot.job)||{}).addr||''):''}</div>`:''}
+      ${cur&&cur.slot?`<div class="small muted" style="margin:-6px 0 10px">שובץ: ${esc(cur.slot.task)}${cur.slot.job?' · '+esc(titleOf(job(cur.slot.job)||{type:'misc'})):''}${cur.slot.cin?` · צילום כניסה ${hm(cur.slot.cin.ts)}`:''}${cur.slot.cout?`, יציאה ${hm(cur.slot.cout.ts)}`:''}</div>`:''}
       <div class="seg wide" id="aS" style="margin-bottom:12px">${[['present','עבד'],['half','חצי יום'],['absent','לא עבד']].map(([x,n])=>`<button data-s="${x}" class="${a.st===x?'on':''}">${n}</button>`).join('')}</div>
       ${a.st==='absent'?`<div class="chipset" id="aR">${ABS.map(r=>`<button class="chip ${a.reason===r?'on':''}" data-r="${r}">${r}</button>`).join('')}</div>`
         :`<div class="grid2"><div class="field"><label>התחיל</label><input type="time" id="aI" value="${a.in}"></div><div class="field"><label>סיים</label><input type="time" id="aO" value="${a.out}"></div></div>
@@ -875,9 +996,9 @@ function attDlg(k,wid){
 function exportLines(ym){
   const L=[['עובד','תפקיד','שכר','תעריף','ימי עבודה','שעות','שעות נוספות','היעדרויות','הערכת שכר']];
   DB.workers.filter(w=>w.active).forEach(w=>{const r=monthRow(w,ym);L.push([w.n,w.role,w.pay==='hour'?'שעתי':'יומי',w.rate,fmtH(r.units),fmtH(r.hrs),fmtH(r.ot),r.abs.length,Math.round(r.pay)])});
-  L.push([]);L.push(['עובד','תאריך','יום','משימה','כתובת','התחיל','סיים','שעות','סטטוס']);
+  L.push([]);L.push(['עובד','תאריך','יום','משימה','מיקום','התחיל','סיים','שעות','סטטוס','צילום']);
   DB.workers.filter(w=>w.active).forEach(w=>monthDays(ym).forEach(k=>{const a=attOf(k,w.id);if(!a)return;const j=a.slot&&a.slot.job&&job(a.slot.job);
-    L.push([w.n,fmtK(k),dayName(k),a.slot?a.slot.task:'',j?addrOf(j):(a.slot&&a.slot.place)||'',a.st==='absent'?'':a.in,a.st==='absent'?'':a.out,a.st==='absent'?0:fmtH(hrsOf(a)),a.st==='absent'?a.reason:a.st==='half'?'חצי יום':'עבד'])}));
+    L.push([w.n,fmtK(k),dayName(k),a.slot?a.slot.task:'',j?addrOf(j):(a.slot&&a.slot.place)||'',a.st==='absent'?'':a.in,a.st==='absent'?'':a.out,a.st==='absent'?0:fmtH(hrsOf(a)),a.st==='absent'?a.reason:a.st==='half'?'חצי יום':'עבד',a.ph?'כן':''])}));
   return L;
 }
 function renderTeam(){
@@ -916,12 +1037,12 @@ function renderTeam(){
 }
 function workerMonthDlg(wid,ym){
   const w=worker(wid),r=monthRow(w,ym);
-  const rows=monthDays(ym).map(k=>{const a=attOf(k,wid);if(!a)return'';const j=a.slot&&a.slot.job&&job(a.slot.job),where=j?j.addr:(a.slot&&a.slot.place)||'';
-    return`<tr class="click" data-day="${k}"><td>${dayName(k)} ${fmtK(k)}${!dayR(k).conf&&k<TODAY()?' <span class="badge warn">!</span>':''}</td><td class="ell2">${a.st==='absent'?`<span class="badge crit">${esc(a.reason||'')}</span>`:esc(where)}</td><td>${a.st==='absent'?'':a.in+'–'+a.out}</td><td class="num">${a.st==='absent'?'':fmtH(hrsOf(a))}</td></tr>`}).join('');
+  const rows=monthDays(ym).map(k=>{const a=attOf(k,wid);if(!a)return'';const j=a.slot&&a.slot.job&&job(a.slot.job),where=j?titleOf(j):(a.slot&&a.slot.place)||'';
+    return`<tr class="click" data-day="${k}"><td>${dayName(k)} ${fmtK(k)}${!dayR(k).conf&&k<TODAY()?' <span class="badge warn">!</span>':''}</td><td class="ell2">${a.st==='absent'?`<span class="badge crit">${esc(a.reason||'')}</span>`:esc(where)}</td><td>${a.st==='absent'?'':a.in+'–'+a.out}${a.ph?' 📷':''}</td><td class="num">${a.st==='absent'?'':fmtH(hrsOf(a))}</td></tr>`}).join('');
   const b=dlg(`<h2 style="margin-top:0">${esc(w.n)} · ${monthName(ym)}</h2>
     <div class="small" style="margin-bottom:8px">${fmtH(r.units)} ימים · ${fmtH(r.hrs)} שעות${r.ot?` · ${fmtH(r.ot)} נוספות`:''}${r.abs.length?` · היעדרויות: ${esc(r.abs.join(', '))}`:''} · <b>${ils(r.pay)}</b></div>
     <table><thead><tr><th>יום</th><th>איפה</th><th>שעות</th><th class="num">ס״ה</th></tr></thead><tbody>${rows||'<tr><td colspan="4" class="muted">אין ימים</td></tr>'}</tbody></table>
-    <div class="tiny muted" style="margin-top:6px">לחיצה על יום פותחת אותו ביומן לתיקון.</div>
+    <div class="tiny muted" style="margin-top:6px">📷 = השעות לפי צילום הצוות באתר. לחיצה על יום פותחת אותו ביומן לתיקון.</div>
     <button class="btn block" id="c" style="margin-top:10px">סגור</button>`);
   b.querySelector('#c').onclick=closeDlg;
 }
